@@ -21,14 +21,14 @@ import java.util.Map;
 import com.chillpavz.oredetectorreborn.Constants;
 import com.chillpavz.oredetectorreborn.menu.GrindMenu;
 import com.chillpavz.oredetectorreborn.menu.ResonanceChamberMenu;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 
 /** The mod's menu types. Each loader registers these; the screens are registered client-side. */
 public final class ModMenus {
 
-    public static final Map<Identifier, MenuType<?>> MENUS = new LinkedHashMap<>();
+    public static final Map<ResourceLocation, MenuType<?>> MENUS = new LinkedHashMap<>();
 
     public static final MenuType<ResonanceChamberMenu> RESONANCE_CHAMBER =
             register("resonance_chamber",
@@ -42,7 +42,7 @@ public final class ModMenus {
     }
 
     private static <T extends MenuType<?>> T register(String name, T type) {
-        MENUS.put(Identifier.fromNamespaceAndPath(Constants.MOD_ID, name), type);
+        MENUS.put(ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, name), type);
         return type;
     }
 

@@ -20,11 +20,12 @@ import com.chillpavz.oredetectorreborn.registry.ModItems;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.cauldron.CauldronInteractions;
+import net.minecraft.core.cauldron.CauldronInteraction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -66,7 +67,7 @@ public class NullifiedCauldronBlock extends AbstractCauldronBlock
 
     public NullifiedCauldronBlock(Properties properties) {
         // No vanilla interactions: everything this cauldron does is handled below.
-        super(properties, CauldronInteractions.EMPTY);
+        super(properties, CauldronInteraction.EMPTY);
         registerDefaultState(stateDefinition.any().setValue(LEVEL, 1));
     }
 
@@ -87,8 +88,7 @@ public class NullifiedCauldronBlock extends AbstractCauldronBlock
 
     /** Middle-clicking gives a plain cauldron, which is also what readouts show as the icon. */
     @Override
-    public ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state,
-                                       boolean includeData) {
+    public ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state) {
         return new ItemStack(Items.CAULDRON);
     }
 
@@ -151,10 +151,10 @@ public class NullifiedCauldronBlock extends AbstractCauldronBlock
     }
 
     @Override
-    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
-                                          Player player, InteractionHand hand, BlockHitResult hit) {
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
         if (!stack.is(Items.BUCKET)) {
-            return InteractionResult.TRY_WITH_EMPTY_HAND;
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         // Any level fills a bucket, not just a full one. Emptying it is how a player makes room
         // when a drain would otherwise be refused, so requiring it to be full would deadlock that.
@@ -167,7 +167,7 @@ public class NullifiedCauldronBlock extends AbstractCauldronBlock
             level.setBlock(pos, Blocks.CAULDRON.defaultBlockState(), 3);
         }
         level.playSound(null, pos, SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
-        return InteractionResult.SUCCESS;
+        return ItemInteractionResult.sidedSuccess(level.isClientSide());
     }
 
     @Override

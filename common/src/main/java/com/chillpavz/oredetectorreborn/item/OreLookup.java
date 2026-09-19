@@ -21,7 +21,7 @@ import java.util.Map;
 import com.chillpavz.oredetectorreborn.Constants;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -103,12 +103,12 @@ public final class OreLookup {
             return resolved;
         }
         resolved = new HashMap<>();
-        for (Map.Entry<Identifier, String> entry : ModdedOres.BY_ID.entrySet()) {
+        for (Map.Entry<ResourceLocation, String> entry : ModdedOres.BY_ID.entrySet()) {
             // containsKey first, deliberately. The block registry is DEFAULTED, so getValue on an
             // absent mod's id returns AIR rather than null, and every unregistered id in the table
             // would map AIR to some ore. Air is very common in a scan.
             if (BuiltInRegistries.BLOCK.containsKey(entry.getKey())) {
-                resolved.put(BuiltInRegistries.BLOCK.getValue(entry.getKey()), entry.getValue());
+                resolved.put(BuiltInRegistries.BLOCK.get(entry.getKey()), entry.getValue());
             }
         }
         Constants.LOG.info("Matched {} modded ore blocks out of {} known ids.",

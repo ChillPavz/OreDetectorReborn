@@ -1,8 +1,12 @@
 {
   "type": "minecraft:crafting_shaped",
   "key": {
-    "#": "#minecraft:stone_crafting_materials",
-    "R": "minecraft:breeze_rod"
+    "#": {
+      "tag": "minecraft:stone_crafting_materials"
+    },
+    "R": {
+      "item": "minecraft:breeze_rod"
+    }
   },
   "pattern": [
     " R ",

@@ -21,6 +21,8 @@ import com.chillpavz.oredetectorreborn.registry.ModBlockEntities;
 import com.chillpavz.oredetectorreborn.registry.ModDataComponents;
 import com.chillpavz.oredetectorreborn.registry.ModItems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.ContainerHelper;
@@ -35,8 +37,6 @@ import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * The Resonance Chamber's contents and processing.
@@ -226,24 +226,25 @@ public class ResonanceChamberBlockEntity extends BaseContainerBlockEntity {
     }
 
     @Override
-    protected void loadAdditional(ValueInput input) {
-        super.loadAdditional(input);
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
         items = NonNullList.withSize(CONTAINER_SIZE, ItemStack.EMPTY);
-        ContainerHelper.loadAllItems(input, items);
-        brewTime = input.getIntOr("BrewTime", 0);
-        fuel = input.getIntOr("Fuel", 0);
-        String ore = input.getStringOr("BrewingOre", "");
+        ContainerHelper.loadAllItems(tag, items, registries);
+        // getInt / getString return 0 and "" for a missing key, which are the right defaults here.
+        brewTime = tag.getInt("BrewTime");
+        fuel = tag.getInt("Fuel");
+        String ore = tag.getString("BrewingOre");
         brewingOre = ore.isEmpty() ? null : ore;
     }
 
     @Override
-    protected void saveAdditional(ValueOutput output) {
-        super.saveAdditional(output);
-        ContainerHelper.saveAllItems(output, items);
-        output.putInt("BrewTime", brewTime);
-        output.putInt("Fuel", fuel);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        ContainerHelper.saveAllItems(tag, items, registries);
+        tag.putInt("BrewTime", brewTime);
+        tag.putInt("Fuel", fuel);
         if (brewingOre != null) {
-            output.putString("BrewingOre", brewingOre);
+            tag.putString("BrewingOre", brewingOre);
         }
     }
 }

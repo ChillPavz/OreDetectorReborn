@@ -20,7 +20,6 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 
 import com.chillpavz.oredetectorreborn.Constants;
 import com.chillpavz.oredetectorreborn.config.OreDetectorConfig;
@@ -39,6 +38,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -46,9 +46,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -106,11 +105,8 @@ public class AttunedDetectorItem extends Item {
      */
     public static final int LIQUID_PER_POUR = 165;
 
-    /** How long the scan volume is outlined for. Short: it is feedback, not an overlay. */
-    public static final int VOLUME_TICKS = 40;
-
-    /** How long a rested pair of goggles holds the highlight up: twelve seconds. */
-    public static final int HIGHLIGHT_TICKS = 240;
+    // How long the scan volume is outlined and the goggles hold the highlight up are config
+    // options (OreDetectorConfig.volumeTicks / highlightTicks), 2 and 12 seconds by default.
 
     /**
      * How far past the beam's own reach the player may wander before the highlight drops. The
@@ -128,11 +124,19 @@ public class AttunedDetectorItem extends Item {
      * Breeze Shard repair loop this item is designed around dies at the seventh anvil visit.
      */
     @Override
-    public void inventoryTick(ItemStack stack, net.minecraft.server.level.ServerLevel level,
-                              net.minecraft.world.entity.Entity entity,
-                              net.minecraft.world.entity.EquipmentSlot slot) {
-        super.inventoryTick(stack, level, entity, slot);
-        RepairCosts.clear(stack);
+    public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity entity,
+                              int slotId, boolean isSelected) {
+        super.inventoryTick(stack, level, entity, slotId, isSelected);
+        // Server only, as on later versions where this hook is server-side by signature.
+        if (!level.isClientSide()) {
+            RepairCosts.clear(stack);
+        }
+    }
+
+    /** The Breeze Shard repairs the detector in an anvil. */
+    @Override
+    public boolean isValidRepairItem(ItemStack stack, ItemStack repairCandidate) {
+        return repairCandidate.is(ModItems.BREEZE_SHARD);
     }
 
     public static OreTank tankOf(ItemStack stack) {
@@ -187,16 +191,16 @@ public class AttunedDetectorItem extends Item {
     }
 
     @Override
-    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack detector = player.getItemInHand(hand);
         if (hand != InteractionHand.MAIN_HAND) {
-            return InteractionResult.PASS;
+            return InteractionResultHolder.pass(detector);
         }
         if (drainTicks(player, detector) > 0) {
             player.startUsingItem(hand);
-            return InteractionResult.CONSUME;
+            return InteractionResultHolder.consume(detector);
         }
-        return InteractionResult.PASS;
+        return InteractionResultHolder.pass(detector);
     }
 
     @Override
@@ -208,8 +212,8 @@ public class AttunedDetectorItem extends Item {
     }
 
     @Override
-    public ItemUseAnimation getUseAnimation(ItemStack stack) {
-        return ItemUseAnimation.BOW;
+    public UseAnim getUseAnimation(ItemStack stack) {
+        return UseAnim.BOW;
     }
 
     @Override
@@ -316,7 +320,7 @@ public class AttunedDetectorItem extends Item {
             }
             return InteractionResult.SUCCESS;
         }
-        if (player.getCooldowns().isOnCooldown(detector)) {
+        if (player.getCooldowns().isOnCooldown(detector.getItem())) {
             return InteractionResult.PASS;
         }
         if (level.isClientSide()) {
@@ -393,7 +397,7 @@ public class AttunedDetectorItem extends Item {
 
         rewardScan(player, reported > 0, types);
         report(player, paidFor, ranDry);
-        player.getCooldowns().addCooldown(detector, OreDetectorConfig.cooldownTicks);
+        player.getCooldowns().addCooldown(detector.getItem(), OreDetectorConfig.cooldownTicks);
         return InteractionResult.SUCCESS;
     }
 
@@ -458,7 +462,7 @@ public class AttunedDetectorItem extends Item {
         }
 
         ModNetworking.send(server, new ScanHighlightPayload(
-                clicked, reach + CANCEL_MARGIN, HIGHLIGHT_TICKS, List.copyOf(groups)));
+                clicked, reach + CANCEL_MARGIN, OreDetectorConfig.highlightTicks(), List.copyOf(groups)));
 
         Strain after = strain.plusScan(now);
         Strain.set(head, after);
@@ -466,7 +470,7 @@ public class AttunedDetectorItem extends Item {
         // next one is what gets refused.
         int nausea = Strain.nauseaTicks();
         if (nausea > 0 && after.isBlockedAt(now)) {
-            server.addEffect(new MobEffectInstance(MobEffects.NAUSEA, nausea, 0));
+            server.addEffect(new MobEffectInstance(MobEffects.CONFUSION, nausea, 0));
         }
     }
 
@@ -494,18 +498,20 @@ public class AttunedDetectorItem extends Item {
      * all anyone saw was the single burst on a hit, which read as "it only appears when it finds
      * something".
      *
-     * <p>A gizmo has none of those problems: {@code setAlwaysOnTop} makes vanilla clear the depth
-     * buffer for the pass, so the whole box draws through terrain and shows depth AND width at
-     * once. Stroke only, since a filled box tens of blocks long would white out the screen.
+     * <p>A box drawn with the depth test off has none of those problems ({@link
+     * com.chillpavz.oredetectorreborn.client.XRayRenderer}), so the whole box draws through
+     * terrain and shows depth AND width at once. Stroke only, since a filled box tens of blocks
+     * long would white out the screen.
      *
      * <p>Sent on EVERY scan, hit or miss, and to everyone, goggles or not. It reveals nothing
      * about ore, only the box the player themselves chose to point at.
      */
     private static void showVolume(Player player, BlockPos clicked, Direction into, int reach,
                                    int radius) {
-        if (player instanceof ServerPlayer server) {
+        int ticks = OreDetectorConfig.volumeTicks();
+        if (ticks > 0 && player instanceof ServerPlayer server) {
             ModNetworking.send(server, new ScanVolumePayload(
-                    clicked.immutable(), into, reach, radius, VOLUME_TICKS));
+                    clicked.immutable(), into, reach, radius, ticks));
         }
     }
 
@@ -539,7 +545,7 @@ public class AttunedDetectorItem extends Item {
             return;
         }
         int amplifier = types <= 1 ? 1 : 0;
-        player.addEffect(new MobEffectInstance(MobEffects.HASTE,
+        player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED,
                 OreDetectorConfig.hasteSeconds * 20, amplifier, true, true, true));
     }
 
@@ -642,8 +648,9 @@ public class AttunedDetectorItem extends Item {
     // ------------------------------------------------------------------ tooltip
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
-                                Consumer<Component> adder, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip,
+                                TooltipFlag flag) {
+        java.util.function.Consumer<Component> adder = tooltip::add;
         OreTank tank = tankOf(stack);
         int types = tank.typeCount();
         if (tank.isEmpty()) {

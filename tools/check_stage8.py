@@ -11,10 +11,7 @@ comments first, so a mention in a javadoc block cannot pass them.
 """
 import io, json, re, sys, zipfile
 
-NS = "ore_detector_reborn"
-# Read from gradle.properties, never hardcoded: a version bump used to break every jar
-# path in here, which reads as the jars being missing rather than as a stale constant.
-VER = re.search(r"^version=(.+)$", io.open("gradle.properties", encoding="utf-8").read(), re.M).group(1).strip()
+from odr_build import NS, LOADERS, jar as open_jar
 ok = True
 
 
@@ -93,14 +90,38 @@ for required in ("persistent(", "networkSynchronized("):
 
 # --- the highlight has to be drawn through terrain -------------------------------------------
 highlight_src = source("common/src/main/java/com/chillpavz/oredetectorreborn/client/ScanHighlight.java")
-if "setAlwaysOnTop()" not in highlight_src:
-    bad("the highlight never calls setAlwaysOnTop, so it would be hidden behind the very rock "
-        "it exists to see through")
-if "Gizmos.cuboid(" not in highlight_src:
-    bad("the highlight emits no cuboid gizmo, so nothing is drawn at all")
+# 1.21.1 has no gizmos: ScanHighlight publishes a per-tick frame of boxes and XRayRenderer draws it.
+if "out.add(new Box(" not in highlight_src:
+    bad("the highlight adds no box to the frame, so nothing is drawn at all")
 if "catch (Throwable" not in highlight_src:
     bad("the emit is not wrapped; a rendering fault would take the client down instead of "
         "degrading to no highlight")
+xray_src = source("common/src/main/java/com/chillpavz/oredetectorreborn/client/XRayRenderer.java")
+
+
+def body(src, name):
+    """One method's body, up to the next method, so a check cannot pass on another method."""
+    start = src.index(name)
+    nxt = src.find("\n    private static ", start + 1)
+    return src[start:nxt if nxt > 0 else len(src)]
+
+
+for needle, reason in (
+        ("RenderSystem.disableDepthTest()", "the depth test is left on, so the rock hides the very "
+                                            "ore the goggles exist to see through"),
+        ("RenderSystem.depthMask(false)", "the boxes write depth, so the world drawn after them "
+                                          "is hidden behind them"),
+        ("setShaderFogStart(Float.MAX_VALUE)", "fog is left as the level render had it, so the "
+                                               "outlines would fade with distance and weather"),
+        ("ScanHighlight.disable(", "a draw fault is not caught, so it would crash every frame")):
+    if needle not in xray_src:
+        bad("XRayRenderer: " + reason)
+# Culling: the fills MUST cull (unculled, stacked translucent boxes go solid) and the outlines MUST
+# NOT (the lines shader draws each line as a quad; culling dropped whole edges, owner-reported).
+if "enableCull()" not in body(xray_src, "private static void drawFills("):
+    bad("XRayRenderer does not cull back faces of the fills, so stacked boxes turn solid")
+if "disableCull()" not in body(xray_src, "private static void drawOutlines("):
+    bad("XRayRenderer culls the outlines, which drops whole edges of every box")
 # Strain must not touch how the highlight LOOKS. A dimming, flickering picture was tested and is
 # a continuous irritation; the Nausea on crossing is the whole cost now.
 for banned in ("fidelity", "FLICKER"):
@@ -125,11 +146,14 @@ if "EquipmentSlot.HEAD" not in highlight_src or "ModItems.GOGGLES" not in highli
 WIRING = {
     "fabric": [
         ("fabric/src/main/java/com/chillpavz/oredetectorreborn/fabric/OreDetectorFabric.java",
-         [("PayloadTypeRegistry.clientboundPlay().register(", "the payload type is never registered"),
+         # 1.21.11 Fabric API names it playS2C(); 26.x renamed it clientboundPlay().
+         [("PayloadTypeRegistry.playS2C().register(", "the payload type is never registered"),
           ("ModNetworking.setSender(", "no sender is installed, so every packet is dropped")]),
         ("fabric/src/main/java/com/chillpavz/oredetectorreborn/fabric/client/OreDetectorFabricClient.java",
          [("ClientPlayNetworking.registerGlobalReceiver(", "no receiver, so scan results are ignored"),
-          ("ScanHighlight.tick(", "no client tick hook, so the highlight is never drawn"),
+          ("ScanHighlight.tick(", "no client tick hook, so the highlight is never worked out"),
+          ("WorldRenderEvents.LAST.register(", "no world render hook, so the x-ray is never drawn"),
+          ("context.positionMatrix()", "the x-ray is not handed the view matrix"),
           # clearAll, not clear: the scan VOLUME lives beside the highlight now, and clear() alone
           # would leave a box hanging in whatever world the player joins next.
           ("ScanHighlight.clearAll(", "the highlight and volume are never dropped when leaving a "
@@ -141,9 +165,38 @@ WIRING = {
           ("ModNetworking.setSender(", "no sender is installed, so every packet is dropped"),
           ("ScanHighlight\n", None)]),
         ("neoforge/src/main/java/com/chillpavz/oredetectorreborn/neoforge/client/OreDetectorNeoForgeClient.java",
-         [("ScanHighlight.tick(", "no client tick hook, so the highlight is never drawn"),
+         [("ScanHighlight.tick(", "no client tick hook, so the highlight is never worked out"),
+          ("RenderLevelStageEvent.Stage.AFTER_LEVEL", "the x-ray is not drawn at the end of the level"),
+          ("XRayRenderer.render(event.getModelViewMatrix()", "the x-ray is not handed the view matrix"),
           # clearAll, not clear: the scan VOLUME lives beside the highlight now, and clear() alone
           # would leave a box hanging in whatever world the player joins next.
+          ("ScanHighlight.clearAll(", "the highlight and volume are never dropped when leaving a "
+                                     "world; clear() alone leaves the volume behind")]),
+        ("neoforge/src/main/java/com/chillpavz/oredetectorreborn/neoforge/OreDetectorNeoForge.java",
+         [("OreDetectorNeoForgeClient::onRenderLevel", "the render hook is never registered")]),
+    ],
+    "forge": [
+        ("forge/src/main/java/com/chillpavz/oredetectorreborn/forge/OreDetectorForge.java",
+         [(".add(ScanHighlightPayload.TYPE,", "the highlight payload is never added to the channel"),
+          (".add(ScanVolumePayload.TYPE,", "the volume payload is never added to the channel"),
+          ("OreDetectorForgeClient.onHighlight(", "no handler reaches the client, so scan results are ignored"),
+          ("ModNetworking.setSender(", "no sender is installed, so every packet is dropped")]),
+        ("forge/src/main/java/com/chillpavz/oredetectorreborn/forge/client/OreDetectorForgeClient.java",
+         # Forge 52 is EventBus 6: game-bus events go on MinecraftForge.EVENT_BUS. The wrong bus
+         # registers without complaint and never fires.
+         [("MinecraftForge.EVENT_BUS.addListener(OreDetectorForgeClient::onClientTick)",
+           "the client tick hook is not on the game bus"),
+          ("MinecraftForge.EVENT_BUS.addListener(OreDetectorForgeClient::onRenderLevel)",
+           "the render hook is not on the game bus"),
+          # AFTER_LEVEL is fired from GameRenderer with GameRenderer's own pose, so the x-ray lands
+          # unrotated and off screen. AFTER_WEATHER, with the ambient model-view, is inside the
+          # level render where the model-view holds the camera rotation.
+          ("RenderLevelStageEvent.Stage.AFTER_WEATHER", "the x-ray is not hooked at AFTER_WEATHER"),
+          ("XRayRenderer.render(new Matrix4f(RenderSystem.getModelViewMatrix())",
+           "the x-ray is not handed the ambient model-view"),
+          ("ScanHighlight.tick(", "no client tick hook, so the highlight is never worked out"),
+          ("ScanHighlight.accept(", "no handler reaches ScanHighlight.accept"),
+          ("ScanHighlight.acceptVolume(", "no handler reaches ScanHighlight.acceptVolume"),
           ("ScanHighlight.clearAll(", "the highlight and volume are never dropped when leaving a "
                                      "world; clear() alone leaves the volume behind")]),
     ],
@@ -160,6 +213,10 @@ for loader, files in WIRING.items():
             else:
                 print("  %-46s %s" % (needle, "OK"))
 
+if "Stage.AFTER_LEVEL" in source(
+        "forge/src/main/java/com/chillpavz/oredetectorreborn/forge/client/OreDetectorForgeClient.java"):
+    bad("Forge draws at AFTER_LEVEL, which Forge 52 fires from GameRenderer with the wrong pose")
+
 # NeoForge's receiver is a lambda inside the payload registration, so check it separately.
 neo_main = source("neoforge/src/main/java/com/chillpavz/oredetectorreborn/neoforge/OreDetectorNeoForge.java")
 if "ScanHighlight" not in neo_main or "accept(" not in neo_main:
@@ -170,6 +227,7 @@ CLASSES = [
     "com/chillpavz/oredetectorreborn/item/Strain.class",
     "com/chillpavz/oredetectorreborn/item/GogglesItem.class",
     "com/chillpavz/oredetectorreborn/client/ScanHighlight.class",
+    "com/chillpavz/oredetectorreborn/client/XRayRenderer.class",
     "com/chillpavz/oredetectorreborn/client/ClientClock.class",
     "com/chillpavz/oredetectorreborn/network/ModNetworking.class",
     "com/chillpavz/oredetectorreborn/network/ScanHighlightPayload.class",
@@ -179,9 +237,9 @@ LANG_KEYS = [
     "tooltip.%s.strain_rested" % NS,
     "hud.%s.strained" % NS,
 ]
-for loader in ("fabric", "neoforge"):
+for loader in LOADERS:
     print("\n=== %s jar ===" % loader)
-    jar = zipfile.ZipFile("%s/build/libs/%s-%s-26.2-%s.jar" % (loader, NS, loader, VER))
+    jar = open_jar(loader)
     names = set(jar.namelist())
     for cls in CLASSES:
         if cls not in names:

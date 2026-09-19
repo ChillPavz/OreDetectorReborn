@@ -20,12 +20,11 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.chillpavz.oredetectorreborn.Constants;
-import com.mojang.serialization.Codec;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.resources.Identifier;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * Which players have already been shown the welcome message, and for which version of it.
@@ -40,22 +39,37 @@ import net.minecraft.world.level.saveddata.SavedDataType;
  */
 public class WelcomeState extends SavedData {
 
-    // STRING_CODEC, not CODEC: an unbounded map's keys have to encode to strings, and the
-    // default UUID codec writes an int array.
-    private static final Codec<Map<UUID, Integer>> SEEN_CODEC =
-            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.INT);
+    /** The saved data file name. Same name as on 1.21.11, so an upgraded world keeps it. */
+    public static final String NAME = Constants.MOD_ID + "_welcome";
 
-    private static final Codec<WelcomeState> CODEC = SEEN_CODEC.xmap(seen -> {
-        WelcomeState state = new WelcomeState();
-        state.seen.putAll(seen);
-        return state;
-    }, state -> state.seen);
-
-    public static final SavedDataType<WelcomeState> TYPE = new SavedDataType<>(
-            Identifier.fromNamespaceAndPath(Constants.MOD_ID, "welcome"),
-            WelcomeState::new, CODEC, DataFixTypes.LEVEL);
+    public static final SavedData.Factory<WelcomeState> FACTORY =
+            new SavedData.Factory<>(WelcomeState::new, WelcomeState::load, DataFixTypes.LEVEL);
 
     private final Map<UUID, Integer> seen = new HashMap<>();
+
+    // The map is written straight into the data tag, one "<uuid>": version entry each. That is
+    // exactly what 1.21.11's codec (an unbounded map of UUID strings to ints) reads, so a world
+    // carried up from 1.21.1 does not show the notice again to everyone who has seen it.
+    private static WelcomeState load(CompoundTag tag, HolderLookup.Provider registries) {
+        WelcomeState state = new WelcomeState();
+        for (String key : tag.getAllKeys()) {
+            if (!tag.contains(key, Tag.TAG_INT)) {
+                continue;
+            }
+            try {
+                state.seen.put(UUID.fromString(key), tag.getInt(key));
+            } catch (IllegalArgumentException ignored) {
+                // Not a UUID, so nothing this class wrote. Skip it rather than fail the whole load.
+            }
+        }
+        return state;
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        seen.forEach((player, version) -> tag.putInt(player.toString(), version));
+        return tag;
+    }
 
     /**
      * Records that this player has now seen the current message.

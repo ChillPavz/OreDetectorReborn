@@ -17,12 +17,11 @@ package com.chillpavz.oredetectorreborn.registry;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
 
 import com.chillpavz.oredetectorreborn.Constants;
 import com.chillpavz.oredetectorreborn.block.NullifiedCauldronBlockEntity;
 import com.chillpavz.oredetectorreborn.block.ResonanceChamberBlockEntity;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /**
@@ -31,22 +30,22 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
  */
 public final class ModBlockEntities {
 
-    public static final Map<Identifier, BlockEntityType<?>> BLOCK_ENTITIES = new LinkedHashMap<>();
+    public static final Map<ResourceLocation, BlockEntityType<?>> BLOCK_ENTITIES = new LinkedHashMap<>();
 
     public static final BlockEntityType<ResonanceChamberBlockEntity> RESONANCE_CHAMBER =
-            register("resonance_chamber", new BlockEntityType<>(
-                    ResonanceChamberBlockEntity::new, Set.of(ModBlocks.RESONANCE_CHAMBER)));
+            register("resonance_chamber", BlockEntityType.Builder.of(
+                    ResonanceChamberBlockEntity::new, ModBlocks.RESONANCE_CHAMBER).build(null));
 
     /** Holds the cauldron's EXACT contents; the blockstate's level is only the picture of it. */
     public static final BlockEntityType<NullifiedCauldronBlockEntity> NULLIFIED_CAULDRON =
-            register("nullified_cauldron", new BlockEntityType<>(
-                    NullifiedCauldronBlockEntity::new, Set.of(ModBlocks.NULLIFIED_CAULDRON)));
+            register("nullified_cauldron", BlockEntityType.Builder.of(
+                    NullifiedCauldronBlockEntity::new, ModBlocks.NULLIFIED_CAULDRON).build(null));
 
     private ModBlockEntities() {
     }
 
     private static <T extends BlockEntityType<?>> T register(String name, T type) {
-        BLOCK_ENTITIES.put(Identifier.fromNamespaceAndPath(Constants.MOD_ID, name), type);
+        BLOCK_ENTITIES.put(ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, name), type);
         return type;
     }
 

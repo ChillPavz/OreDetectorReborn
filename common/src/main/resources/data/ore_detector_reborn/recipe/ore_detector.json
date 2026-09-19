@@ -6,9 +6,15 @@
     "HCR"
   ],
   "key": {
-    "R": "minecraft:breeze_rod",
-    "H": "minecraft:heavy_core",
-    "C": "minecraft:comparator"
+    "R": {
+      "item": "minecraft:breeze_rod"
+    },
+    "H": {
+      "item": "minecraft:heavy_core"
+    },
+    "C": {
+      "item": "minecraft:comparator"
+    }
   },
   "result": {
     "id": "ore_detector_reborn:ore_detector"

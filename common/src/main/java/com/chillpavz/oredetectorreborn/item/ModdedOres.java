@@ -18,7 +18,7 @@ package com.chillpavz.oredetectorreborn.item;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Ore blocks belonging to other mods, listed by registry id so nothing here needs a compile
@@ -36,7 +36,7 @@ import net.minecraft.resources.Identifier;
 public final class ModdedOres {
 
     /** Every modded ore block this mod knows, as registry id -> the ore it counts as. */
-    public static final Map<Identifier, String> BY_ID = new LinkedHashMap<>();
+    public static final Map<ResourceLocation, String> BY_ID = new LinkedHashMap<>();
 
     /**
      * Host stones that Seamless Ores and Universal Ores generate OVERWORLD variants in.
@@ -123,7 +123,7 @@ public final class ModdedOres {
 
     private static void ore(String namespace, String oreType, String... paths) {
         for (String path : paths) {
-            BY_ID.put(Identifier.fromNamespaceAndPath(namespace, path), oreType);
+            BY_ID.put(ResourceLocation.fromNamespaceAndPath(namespace, path), oreType);
         }
     }
 }

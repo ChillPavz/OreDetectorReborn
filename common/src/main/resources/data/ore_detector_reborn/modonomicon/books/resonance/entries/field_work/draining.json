@@ -19,7 +19,9 @@
       "type": "modonomicon:spotlight",
       "id": "bucket",
       "title": "Nullified Bucket",
-      "item": "ore_detector_reborn:nullified_bucket",
+      "item": {
+        "id": "ore_detector_reborn:nullified_bucket"
+      },
       "text": "Draining **forgets** which ore the liquid was, which is why one fluid covers every mix."
     },
     {

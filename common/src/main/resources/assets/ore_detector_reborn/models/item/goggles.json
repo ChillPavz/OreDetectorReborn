@@ -2,5 +2,24 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "ore_detector_reborn:item/goggles"
+  },
+  "display": {
+    "head": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0,
+        0,
+        0
+      ]
+    }
   }
 }

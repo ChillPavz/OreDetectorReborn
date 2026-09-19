@@ -20,7 +20,7 @@ import java.util.Map;
 
 import com.chillpavz.oredetectorreborn.Constants;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.storage.loot.LootTable;
 
@@ -60,8 +60,8 @@ public final class LootInjections {
     private static void add(String targetNamespace, String targetPath, String ourPath) {
         TABLES.put(
                 ResourceKey.create(Registries.LOOT_TABLE,
-                        Identifier.fromNamespaceAndPath(targetNamespace, targetPath)),
+                        ResourceLocation.fromNamespaceAndPath(targetNamespace, targetPath)),
                 ResourceKey.create(Registries.LOOT_TABLE,
-                        Identifier.fromNamespaceAndPath(Constants.MOD_ID, ourPath)));
+                        ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, ourPath)));
     }
 }

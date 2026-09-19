@@ -23,10 +23,8 @@ import com.chillpavz.oredetectorreborn.item.OreLookup;
 import com.chillpavz.oredetectorreborn.network.ScanHighlightPayload;
 import com.chillpavz.oredetectorreborn.registry.ModItems;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gizmos.GizmoStyle;
-import net.minecraft.gizmos.Gizmos;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.util.ARGB;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -35,15 +33,16 @@ import com.chillpavz.oredetectorreborn.network.ScanVolumePayload;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Draws the last scan's hits through the terrain, for as long as the goggles allow.
+ * Decides what the last scan's hits look like through the terrain, for as long as the goggles
+ * allow.
  *
- * <p>This is client state only. It is fed by {@link ScanHighlightPayload} and emitted once per
- * client tick, which is the whole implementation: vanilla's own gizmo pass clears the depth
- * buffer before drawing anything marked always-on-top, so seeing through rock costs no mixin, no
- * shader and no access widener.
+ * <p>This is client state only. It is fed by {@link ScanHighlightPayload} and recomputed once per
+ * client tick into {@link #frame()}: the boxes to draw, with their colours. 1.21.1 has no gizmos,
+ * so each loader's world render hook hands that list to {@link XRayRenderer}, which draws it with
+ * the depth test off. Everything that decides WHETHER and HOW STRONGLY to draw stays here, so the
+ * rules are the same as on the versions that emit gizmos.
  *
- * <p>Re-emitting every tick rather than using {@code persistForMillis} is deliberate. Gizmos
- * cannot be withdrawn once handed over, and this highlight has to be able to stop early: when the
+ * <p>Recomputing every tick is deliberate: this highlight has to be able to stop early, when the
  * player walks away from the scan, when the window lapses, and when the world changes. Holding
  * the state here keeps all three in one place.
  *
@@ -70,6 +69,18 @@ public final class ScanHighlight {
 
     /** Set once if emitting ever throws, after which the highlight quietly stops being drawn. */
     private static boolean disabled;
+
+    /** One box to draw: its bounds, a stroke colour and width, and a fill colour (0 for none). */
+    public record Box(AABB bounds, int strokeArgb, float strokeWidth, int fillArgb) {
+    }
+
+    /** What the last client tick decided to draw. Read by the renderer every frame. */
+    private static volatile List<Box> frame = List.of();
+
+    /** The boxes to draw this frame, in draw order. Empty when there is nothing to show. */
+    public static List<Box> frame() {
+        return frame;
+    }
 
     private static List<Entry> entries = List.of();
     private static ResourceKey<Level> dimension;
@@ -107,23 +118,42 @@ public final class ScanHighlight {
     public static void clearAll() {
         clear();
         volume = null;
+        frame = List.of();
     }
 
     /**
-     * Emits this tick's highlight. Must be called from a client tick, which vanilla already runs
-     * inside a gizmo collector, so no collector has to be opened here.
+     * Works out this tick's highlight and publishes it as {@link #frame()}.
      *
      * @param gameTime  the client level's game time
      * @param player    the local player, for the walk-away and still-wearing checks
      * @param dimension the world the player is in now, so a highlight cannot cross a portal
      */
     public static void tick(long gameTime, Player player, ResourceKey<Level> dimension) {
+        List<Box> out = new ArrayList<>();
+        try {
+            emit(out, gameTime, player, dimension);
+        } finally {
+            frame = List.copyOf(out);
+        }
+    }
+
+    /** Marks the highlight broken for this session. Called by the renderer if drawing throws. */
+    public static void disable(Throwable failure) {
+        if (!disabled) {
+            disabled = true;
+            Constants.LOG.error("Could not draw the scan highlight, so the goggles will stop "
+                    + "showing one for this session.", failure);
+        }
+        clearAll();
+    }
+
+    private static void emit(List<Box> out, long gameTime, Player player, ResourceKey<Level> dimension) {
         if (!disabled) {
             try {
                 // FIRST, and outside every check below: the volume belongs to the scan, not to the
                 // goggles, so none of the goggles' conditions may gate it. Putting it after them
                 // would silently make the one effect meant for everybody goggles-only.
-                tickVolume(gameTime, dimension);
+                tickVolume(out, gameTime, dimension);
             } catch (Throwable failure) {
                 disabled = true;
                 volume = null;
@@ -169,11 +199,12 @@ public final class ScanHighlight {
 
         try {
             for (Entry entry : entries) {
-                Gizmos.cuboid(entry.pos(), PADDING, GizmoStyle.strokeAndFill(
-                                ARGB.color(strokeAlpha, entry.rgb()),
-                                STROKE_WIDTH,
-                                ARGB.color(fillAlpha, entry.rgb())))
-                        .setAlwaysOnTop();
+                // Grown a hair so it does not fight with the block's own faces, as vanilla's
+                // gizmo cuboid does with the same padding.
+                out.add(new Box(new AABB(entry.pos()).inflate(PADDING),
+                        FastColor.ARGB32.color(strokeAlpha, entry.rgb()),
+                        STROKE_WIDTH,
+                        FastColor.ARGB32.color(fillAlpha, entry.rgb())));
             }
         } catch (Throwable failure) {
             // Degrade, never crash. Losing the highlight is a disappointment; taking the client
@@ -222,7 +253,7 @@ public final class ScanHighlight {
         volumeExpiresAtTick = gameTime + Math.max(1, payload.durationTicks());
     }
 
-    private static void tickVolume(long gameTime, ResourceKey<Level> dimension) {
+    private static void tickVolume(List<Box> out, long gameTime, ResourceKey<Level> dimension) {
         if (volume == null) {
             return;
         }
@@ -238,8 +269,7 @@ public final class ScanHighlight {
         }
         // Stroke only, no fill. A filled box this size would white out the screen, and the outline
         // is what carries the information: where the beam stopped, and how wide it was.
-        Gizmos.cuboid(volume, GizmoStyle.stroke(ARGB.color(alpha, VOLUME_RGB), VOLUME_STROKE))
-                .setAlwaysOnTop();
+        out.add(new Box(volume, FastColor.ARGB32.color(alpha, VOLUME_RGB), VOLUME_STROKE, 0));
     }
 
     private record Entry(BlockPos pos, int rgb) {

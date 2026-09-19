@@ -1,0 +1,92 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ore_detector_reborn:item/iron_dust"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "ore_detector_reborn:ore": 0.015625
+      },
+      "model": "ore_detector_reborn:item/coal_dust"
+    },
+    {
+      "predicate": {
+        "ore_detector_reborn:ore": 0.03125
+      },
+      "model": "ore_detector_reborn:item/copper_dust"
+    },
+    {
+      "predicate": {
+        "ore_detector_reborn:ore": 0.046875
+      },
+      "model": "ore_detector_reborn:item/lapis_dust"
+    },
+    {
+      "predicate": {
+        "ore_detector_reborn:ore": 0.0625
+      },
+      "model": "ore_detector_reborn:item/iron_dust"
+    },
+    {
+      "predicate": {
+        "ore_detector_reborn:ore": 0.078125
+      },
+      "model": "ore_detector_reborn:item/gold_dust"
+    },
+    {
+      "predicate": {
+        "ore_detector_reborn:ore": 0.09375
+      },
+      "model": "ore_detector_reborn:item/quartz_dust"
+    },
+    {
+      "predicate": {
+        "ore_detector_reborn:ore": 0.109375
+      },
+      "model": "ore_detector_reborn:item/amethyst_dust"
+    },
+    {
+      "predicate": {
+        "ore_detector_reborn:ore": 0.125
+      },
+      "model": "ore_detector_reborn:item/diamond_dust"
+    },
+    {
+      "predicate": {
+        "ore_detector_reborn:ore": 0.140625
+      },
+      "model": "ore_detector_reborn:item/emerald_dust"
+    },
+    {
+      "predicate": {
+        "ore_detector_reborn:ore": 0.15625
+      },
+      "model": "ore_detector_reborn:item/netherite_dust"
+    },
+    {
+      "predicate": {
+        "ore_detector_reborn:ore": 0.171875
+      },
+      "model": "ore_detector_reborn:item/iron_dust"
+    },
+    {
+      "predicate": {
+        "ore_detector_reborn:ore": 0.1875
+      },
+      "model": "ore_detector_reborn:item/zinc_dust"
+    },
+    {
+      "predicate": {
+        "ore_detector_reborn:ore": 0.203125
+      },
+      "model": "ore_detector_reborn:item/iron_dust"
+    },
+    {
+      "predicate": {
+        "ore_detector_reborn:ore": 0.21875
+      },
+      "model": "ore_detector_reborn:item/uraninite_dust"
+    }
+  ]
+}

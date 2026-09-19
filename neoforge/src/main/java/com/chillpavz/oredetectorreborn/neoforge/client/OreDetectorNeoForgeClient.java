@@ -16,10 +16,17 @@
 package com.chillpavz.oredetectorreborn.neoforge.client;
 
 import com.chillpavz.oredetectorreborn.client.ClientClock;
+import com.chillpavz.oredetectorreborn.client.OreModelIndex;
+import com.chillpavz.oredetectorreborn.client.XRayRenderer;
+import com.chillpavz.oredetectorreborn.registry.ModItems;
 import com.chillpavz.oredetectorreborn.client.ResonanceChamberScreen;
 import com.chillpavz.oredetectorreborn.client.ScanHighlight;
 import com.chillpavz.oredetectorreborn.client.ShaderCompat;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.client.renderer.item.ItemPropertyFunction;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import com.chillpavz.oredetectorreborn.client.GrindScreen;
@@ -36,15 +43,29 @@ public final class OreDetectorNeoForgeClient {
     public static void onRegisterScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenus.RESONANCE_CHAMBER, ResonanceChamberScreen::new);
         event.register(ModMenus.GRIND, GrindScreen::new);
-
-        // Iris leaves the filled box pipeline unmapped, so without this the highlight loses its
-        // fill the moment a shaderpack is on. Its own loader modules use this same API.
-        ShaderCompat.registerFilledBoxPipeline();
     }
 
     /**
-     * Draws this tick's highlight. ClientTickEvent.Post fires from the tail of Minecraft.tick(),
-     * which vanilla already runs inside a gizmo collector, so nothing has to be opened here.
+     * Per-ore textures. 1.21.1 has no item model definitions, so the models pick an override by
+     * this predicate. NeoForge patches in the public register overload; vanilla's is private.
+     */
+    public static void onClientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            ItemPropertyFunction ore = (stack, level, entity, seed) -> OreModelIndex.valueOf(stack);
+            ItemProperties.register(ModItems.CRUSHED_ORE, OreModelIndex.PROPERTY, ore);
+            ItemProperties.register(ModItems.ATTUNEMENT_LIQUID, OreModelIndex.PROPERTY, ore);
+        });
+    }
+
+    /** The x-ray, drawn once the rest of the level is done, as Fabric's LAST does. */
+    public static void onRenderLevel(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            XRayRenderer.render(event.getModelViewMatrix(), event.getCamera().getPosition());
+        }
+    }
+
+    /**
+     * Works out this tick's highlight; {@link #onRenderLevel} draws it every frame.
      */
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft client = Minecraft.getInstance();

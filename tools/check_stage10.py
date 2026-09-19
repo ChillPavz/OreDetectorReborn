@@ -10,6 +10,8 @@ being taken on trust.
 """
 import io, json, os, re, sys, zipfile
 
+from odr_build import LOADERS, MC
+
 NS = "ore_detector_reborn"
 # Read from gradle.properties, never hardcoded: a version bump used to break every jar
 # path in here, which reads as the jars being missing rather than as a stale constant.
@@ -91,6 +93,11 @@ create_jar = None
 for name in os.listdir(".."):
     if name.startswith("create-fly") and name.endswith(".jar"):
         create_jar = os.path.join("..", name)
+_refs = "../../Seamless Ores/references/jars"
+if create_jar is None and os.path.isdir(_refs):
+    for name in sorted(os.listdir(_refs)):
+        if name.startswith(MC + "-create-fly") and name.endswith(".jar"):
+            create_jar = os.path.join(_refs, name)
 if create_jar:
     names = set(zipfile.ZipFile(create_jar).namelist())
     for path, ore in sorted(table.get("create", {}).items()):
@@ -107,7 +114,8 @@ else:
     print("  (no Create jar alongside the project, Create ids not verified)")
 
 # --- Seamless Ores: check against that project's own blockstates -------------------------------
-seamless_dir = "../../Seamless Ores/seamlessores-26.2-multiloader/common/src/main/resources/assets/seamlessores/blockstates"
+# The Seamless Ores project for THIS version: its ids are not guaranteed identical across versions.
+seamless_dir = ("../../Seamless Ores/seamlessores-%s-multiloader/common/src/main/resources/assets/seamlessores/blockstates" % MC)
 if os.path.isdir(seamless_dir):
     real = {n[:-5] for n in os.listdir(seamless_dir) if n.endswith(".json")}
     missing = sorted(p for p in table.get("seamlessores", {}) if p not in real)
@@ -134,9 +142,9 @@ grind_src = source(SRC + "item/OreGrinding.java")
 _mc = re.search(r"^minecraft_version=(.+)$",
                 io.open("gradle.properties", encoding="utf-8").read(),
                 re.M).group(1).strip()
-_mc_major = re.search(r"^minecraft_version=(.+)$",
-                      io.open("gradle.properties", encoding="utf-8").read(),
-                      re.M).group(1).strip().split(".")[0]
+# Another mod's reference jar is named "<exact MC version>-<its own file name>". Match that prefix:
+# a major-version substring ("1" for 1.21.11) matched every jar and picked a 26.1.2 one.
+_mc_prefix = _mc + "-"
 foreign = re.findall(r'addForeign\("([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*(\d+),\s*'
                      r'"([^"]+)",\s*"([^"]+)"\)', grind_src)
 if not foreign:
@@ -177,16 +185,17 @@ else:
             if not os.path.isdir(d):
                 continue
             for name in sorted(os.listdir(d)):
-                if name.endswith(".jar") and ns in name.replace("-", "") and _mc_major in name:
+                if name.endswith(".jar") and ns in name.replace("-", "") and name.startswith(_mc_prefix):
                     jar = os.path.join(d, name)
         if jar is None:
             print("  (no %s jar on disk, its ids not verified)" % ns)
             continue
         with zipfile.ZipFile(jar) as z:
             names = set(z.namelist())
-        for want, label in (("assets/%s/items/%s.json" % (ns, inp), "grind input"),
-                            ("assets/%s/items/%s.json" % (ons, opath), "dust output")):
-            if want not in names:
+        # An item exists in that jar if it has a definition (1.21.4 on) or an item model (older).
+        for (wns, wpath), label in (((ns, inp), "grind input"), ((ons, opath), "dust output")):
+            if ("assets/%s/items/%s.json" % (wns, wpath) not in names
+                    and "assets/%s/models/item/%s.json" % (wns, wpath) not in names):
                 bad("%s %s:%s does not exist in %s" % (label, ns, inp, os.path.basename(jar)))
         print("  %s:%s -> %s:%s checked against %s: OK"
               % (ns, inp, ons, opath, os.path.basename(jar)))
@@ -207,7 +216,7 @@ for ns in sorted(table):
         if not os.path.isdir(d):
             continue
         for name in sorted(os.listdir(d)):
-            if name.endswith(".jar") and ns in name.lower().replace("-", "") and _mc_major in name:
+            if name.endswith(".jar") and ns in name.lower().replace("-", "") and name.startswith(_mc_prefix):
                 jar = os.path.join(d, name)
     if jar is None:
         print("  (no %s jar on disk, its %d ore ids not verified)" % (ns, len(table[ns])))
@@ -281,6 +290,9 @@ WIRING = [
      "ServerPlayConnectionEvents.JOIN.register("),
     ("neoforge/src/main/java/com/chillpavz/oredetectorreborn/neoforge/OreDetectorNeoForge.java",
      "PlayerEvent.PlayerLoggedInEvent"),
+    # A GAME-bus event on Forge 52 (EventBus 6): MinecraftForge.EVENT_BUS, not the mod bus.
+    ("forge/src/main/java/com/chillpavz/oredetectorreborn/forge/OreDetectorForge.java",
+     "MinecraftForge.EVENT_BUS.addListener(OreDetectorForge::onPlayerLoggedIn)"),
 ]
 for path, needle in WIRING:
     text = source(path)
@@ -290,7 +302,7 @@ for path, needle in WIRING:
         print("  %-12s shows the welcome message: OK" % path.split("/")[0])
 
 # --- the built jars -----------------------------------------------------------------------------
-for loader in ("fabric", "neoforge"):
+for loader in LOADERS:
     print("\n=== %s jar ===" % loader)
     jar = zipfile.ZipFile("%s/build/libs/%s-%s-%s-%s.jar" % (loader, NS, loader, _mc, VER))
     names = set(jar.namelist())
@@ -306,11 +318,24 @@ for loader in ("fabric", "neoforge"):
             bad("ore.%s.%s has no name" % (NS, ore))
     print("  every modded ore type has a name: OK")
 
-    # Both component-driven items must have a case AND a real model for every grindable material.
+    # Both component-driven items must have their OWN art and a name for every material they cover.
+    # 1.21.1: art is an item model override per ore (threshold = index in OreModelIndex.ORDER, see
+    # check_stage2), and an ore without art of its own is pointed at the base model's fallback.
+    index_src = io.open(SRC + "client/OreModelIndex.java", encoding="utf-8").read()
+    order = re.findall(r'"([a-z_]+)"', index_src[index_src.index("ORDER = List.of("):
+                                                 index_src.index(");", index_src.index("ORDER = List.of("))])
     for item, prefix, wanted in (("crushed_ore", "crushed_ore", grindable),
                                  ("attunement_liquid", "attunement_liquid", liquid_mats)):
-        defn = json.loads(jar.read("assets/%s/items/%s.json" % (NS, item)).decode("utf-8"))["model"]
-        cases = {c["when"]: c["model"]["model"] for c in defn.get("cases", [])}
+        base = json.loads(jar.read("assets/%s/models/item/%s.json" % (NS, item)).decode("utf-8"))
+        cases = {}
+        for o in base.get("overrides", []):
+            index = round(list(o["predicate"].values())[0] * 64) - 1
+            # Own art is a model named for that ore (iron_dust, tin_resonance). An ore pointed at
+            # another ore's model (the fallback) has no art of its own, so it is not a case.
+            own = o["model"].rsplit("/", 1)[-1].startswith(order[index] + "_") \
+                if 0 <= index < len(order) else False
+            if own:
+                cases[order[index]] = o["model"]
         if item == "crushed_ore":
             stray = sorted(foreign_mats & set(cases))
             if stray:
@@ -328,14 +353,14 @@ for loader in ("fabric", "neoforge"):
                 bad("item.%s.%s.%s has no name" % (NS, prefix, ore))
         print("  %-18s has art and a name for all %d materials: OK" % (item, len(wanted)))
 
-    # The goggles head model must not inherit a parent that declares textures it never fills;
-    # that logs an unresolved-texture warning on every resource reload.
-    hidden = json.loads(jar.read("assets/%s/models/item/goggles_hidden.json" % NS).decode("utf-8"))
-    if "parent" in hidden:
-        bad("goggles_hidden has a parent, which reintroduces the missing-texture warning")
-    if hidden.get("elements") != []:
-        bad("goggles_hidden should have an explicitly empty elements list")
-    print("  goggles_hidden draws nothing and references no texture: OK")
+    # Worn, the goggles draw nothing (no head model sheet exists yet). 1.21.11 selects an empty
+    # model by display context; 1.21.1 has no such select, so the head display scales to zero.
+    goggles = json.loads(jar.read("assets/%s/models/item/goggles.json" % NS).decode("utf-8"))
+    if goggles.get("display", {}).get("head", {}).get("scale") != [0, 0, 0]:
+        bad("the goggles model does not scale the head display to zero, so a flat sprite shows "
+            "on the wearer's head")
+    else:
+        print("  goggles draw nothing on the head: OK")
 
     for cls in ("item/ModdedOres", "welcome/WelcomeMessage", "welcome/WelcomeState"):
         if "com/chillpavz/oredetectorreborn/%s.class" % cls not in names:

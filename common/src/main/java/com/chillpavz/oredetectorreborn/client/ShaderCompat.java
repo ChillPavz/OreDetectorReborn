@@ -22,17 +22,14 @@ import com.chillpavz.oredetectorreborn.Constants;
 /**
  * What the scan highlight can and cannot do while a shaderpack is running.
  *
- * <p>The highlight is drawn with vanilla's gizmos, and a shaderpack breaks that in two separate
- * ways. Iris has no override for the {@code debug_filled_box} pipeline, so the translucent body of
- * each box does not draw; and Iris deliberately skips the depth clear that gives
- * {@code setAlwaysOnTop()} its meaning, so what does draw is hidden behind terrain. The second one
- * is the one that matters, and it is not ours to fix: clearing the main depth texture mid frame
- * would wreck the shaderpack's own passes.
+ * <p>On 1.21.1 the highlight is drawn by {@link XRayRenderer} with the depth test off. A shaderpack
+ * takes over how the world is drawn and composited, so whether that pass survives is the pack's
+ * business, and on the versions that use gizmos it does not. That is not ours to fix.
  *
- * <p>So this class does the two things that ARE ours. It asks Iris to map the missing pipeline, via
- * the public API Iris provides for exactly that, which restores the fill on ore the player can
- * already see. And it reports whether a shaderpack is running, so the goggles can say in their
- * tooltip why they are not drawing through rock rather than looking broken.
+ * <p>So this class does the one thing that IS ours: it reports whether a shaderpack is running, so
+ * the goggles can say in their tooltip why they are not drawing through rock rather than looking
+ * broken. (Later versions also register a render pipeline with Iris here; 1.21.1 has no render
+ * pipelines, so there is nothing to register.)
  *
  * <p>Entirely reflective, so there is no compile dependency on Iris and no client-only class in
  * this file. That second part is load bearing: {@link ScanHighlight} calls into here, and the
@@ -41,9 +38,7 @@ import com.chillpavz.oredetectorreborn.Constants;
 public final class ShaderCompat {
 
     private static final String IRIS_API = "net.irisshaders.iris.api.v0.IrisApi";
-    private static final String IRIS_PROGRAM = "net.irisshaders.iris.api.v0.IrisProgram";
     /** Untextured coloured geometry, which is what a filled debug box is. */
-    private static final String PROGRAM_FOR_FILL = "BASIC";
 
     private static volatile boolean shaderPackInUse;
     private static Object api;
@@ -86,39 +81,5 @@ public final class ShaderCompat {
             isShaderPackInUse = null;
         }
         return isShaderPackInUse;
-    }
-
-    /**
-     * Asks Iris to shade the filled-box pipeline, which it otherwise leaves unmapped.
-     *
-     * <p>Call once from client init. Iris uses this same API on itself for the pipelines its loader
-     * modules add, so this is the supported route rather than a workaround.
-     *
-     * <p>It throws if something has already claimed that pipeline, which is exactly what happens
-     * the day Iris maps it themselves or another mod gets there first. That is a good outcome, not
-     * an error, so it is caught and noted rather than allowed to take the client down.
-     */
-    public static void registerFilledBoxPipeline() {
-        if (resolve() == null) {
-            return;
-        }
-        try {
-            Class<?> programClass = Class.forName(IRIS_PROGRAM);
-            Object program = Enum.valueOf(programClass.asSubclass(Enum.class), PROGRAM_FOR_FILL);
-            Class<?> pipelineClass = Class.forName("com.mojang.blaze3d.pipeline.RenderPipeline");
-            Object filledBox = Class.forName("net.minecraft.client.renderer.RenderPipelines")
-                    .getField("DEBUG_FILLED_BOX").get(null);
-            api.getClass()
-                    .getMethod("assignPipeline", pipelineClass, programClass)
-                    .invoke(api, filledBox, program);
-            Constants.LOG.info("Registered the filled box pipeline with Iris, so the scan "
-                    + "highlight keeps its fill under a shaderpack.");
-        } catch (Throwable failure) {
-            // Older Iris without the API, or the pipeline already claimed. Either way the
-            // highlight still draws its outline, so this is worth one line and no more.
-            Constants.LOG.info("Could not register the filled box pipeline with Iris ({}). "
-                    + "The scan highlight will draw as an outline under a shaderpack.",
-                    failure.getClass().getSimpleName());
-        }
     }
 }

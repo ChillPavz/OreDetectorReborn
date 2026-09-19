@@ -21,9 +21,7 @@ import java.util.Map;
 import com.chillpavz.oredetectorreborn.Constants;
 import com.chillpavz.oredetectorreborn.block.NullifiedCauldronBlock;
 import com.chillpavz.oredetectorreborn.block.ResonanceChamberBlock;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -36,8 +34,8 @@ import net.minecraft.world.level.material.MapColor;
  */
 public final class ModBlocks {
 
-    public static final Map<Identifier, Block> BLOCKS = new LinkedHashMap<>();
-    public static final Map<Identifier, Item> BLOCK_ITEMS = new LinkedHashMap<>();
+    public static final Map<ResourceLocation, Block> BLOCKS = new LinkedHashMap<>();
+    public static final Map<ResourceLocation, Item> BLOCK_ITEMS = new LinkedHashMap<>();
 
     public static final Block RESONANCE_CHAMBER = register("resonance_chamber",
             BlockBehaviour.Properties.of()
@@ -59,8 +57,7 @@ public final class ModBlocks {
 
     private static Block registerNoItem(String name, BlockBehaviour.Properties properties,
                                         java.util.function.Function<BlockBehaviour.Properties, Block> factory) {
-        Identifier id = Identifier.fromNamespaceAndPath(Constants.MOD_ID, name);
-        properties.setId(ResourceKey.create(Registries.BLOCK, id));
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, name);
         Block block = factory.apply(properties);
         BLOCKS.put(id, block);
         return block;
@@ -68,19 +65,13 @@ public final class ModBlocks {
 
     private static Block register(String name, BlockBehaviour.Properties properties,
                                   java.util.function.Function<BlockBehaviour.Properties, Block> factory) {
-        Identifier id = Identifier.fromNamespaceAndPath(Constants.MOD_ID, name);
-        // Required from 1.21.2: a block built without its id throws at construction, and it is a
-        // RUNTIME check that compiles perfectly.
-        properties.setId(ResourceKey.create(Registries.BLOCK, id));
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, name);
+        // 1.21.1 has no Properties.setId; the id comes from registration alone.
         Block block = factory.apply(properties);
         BLOCKS.put(id, block);
 
-        // A BlockItem needs useBlockDescriptionPrefix() or its name resolves to item.<ns>.<name>
-        // while the lang file keys on block.<ns>.<name>, showing the raw key in the tooltip.
-        Item.Properties itemProperties = new Item.Properties()
-                .setId(ResourceKey.create(Registries.ITEM, id))
-                .useBlockDescriptionPrefix();
-        BLOCK_ITEMS.put(id, new BlockItem(block, itemProperties));
+        // A 1.21.1 BlockItem takes its name from the block (block.<ns>.<name>) by itself.
+        BLOCK_ITEMS.put(id, new BlockItem(block, new Item.Properties()));
         return block;
     }
 

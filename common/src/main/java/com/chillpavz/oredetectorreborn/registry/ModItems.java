@@ -26,9 +26,7 @@ import com.chillpavz.oredetectorreborn.item.AttunedDetectorItem;
 import com.chillpavz.oredetectorreborn.item.AttunementLiquidItem;
 import com.chillpavz.oredetectorreborn.item.CrushedOreItem;
 import com.chillpavz.oredetectorreborn.item.OreGrinding;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -42,7 +40,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class ModItems {
 
-    public static final Map<Identifier, Item> ITEMS = new LinkedHashMap<>();
+    public static final Map<ResourceLocation, Item> ITEMS = new LinkedHashMap<>();
 
     // --- Trial Chamber materials (2.0) ---------------------------------------------------------
     // Plain crafting materials, no durability. Breeze Rod and Heavy Core are vanilla items and are
@@ -74,55 +72,45 @@ public final class ModItems {
     }
 
     private static Item createBucket() {
-        Identifier id = Identifier.fromNamespaceAndPath(Constants.MOD_ID, "nullified_bucket");
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, "nullified_bucket");
         Item item = new com.chillpavz.oredetectorreborn.item.NullifiedBucketItem(
-                new Item.Properties()
-                        .setId(ResourceKey.create(Registries.ITEM, id))
-                        .stacksTo(1));
+                new Item.Properties().stacksTo(1));
         ITEMS.put(id, item);
         return item;
     }
 
     private static Item createGoggles() {
-        Identifier id = Identifier.fromNamespaceAndPath(Constants.MOD_ID, "goggles");
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, "goggles");
+        // Head slot, equip sound and Breeze Shard repair live on GogglesItem itself at 1.21.1
+        // (Equipable and isValidRepairItem); there are no equippable or repairable components.
+        // A worn non-armour item renders through its model's "head" display context.
         Item item = new com.chillpavz.oredetectorreborn.item.GogglesItem(new Item.Properties()
-                .setId(ResourceKey.create(Registries.ITEM, id))
-                .durability(500)
-                .repairable(BREEZE_SHARD)
-                // No armour layer texture: a worn non-armour item renders through its model's
-                // "head" display context, which is how the item definition drives it.
-                .component(net.minecraft.core.component.DataComponents.EQUIPPABLE,
-                        net.minecraft.world.item.equipment.Equippable
-                                .builder(net.minecraft.world.entity.EquipmentSlot.HEAD)
-                                .setEquipSound(net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_LEATHER)
-                                .setSwappable(true)
-                                .build()));
+                .durability(500));
         ITEMS.put(id, item);
         return item;
     }
 
     private static Item createDetector() {
-        Identifier id = Identifier.fromNamespaceAndPath(Constants.MOD_ID, "ore_detector");
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, "ore_detector");
+        // Breeze Shard repair: AttunedDetectorItem.isValidRepairItem.
         Item item = new AttunedDetectorItem(new Item.Properties()
-                .setId(ResourceKey.create(Registries.ITEM, id))
-                .durability(1000)
-                .repairable(BREEZE_SHARD));
+                .durability(1000));
         ITEMS.put(id, item);
         return item;
     }
 
     /** A plain item built by a specific class. */
     private static Item create(String name, Function<Item.Properties, Item> factory) {
-        Identifier id = Identifier.fromNamespaceAndPath(Constants.MOD_ID, name);
-        Item item = factory.apply(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)));
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, name);
+        Item item = factory.apply(new Item.Properties());
         ITEMS.put(id, item);
         return item;
     }
 
     /** A plain crafting material: no durability, no repair material, no custom class. */
     private static Item material(String name) {
-        Identifier id = Identifier.fromNamespaceAndPath(Constants.MOD_ID, name);
-        Item item = new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)));
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, name);
+        Item item = new Item(new Item.Properties());
         ITEMS.put(id, item);
         return item;
     }

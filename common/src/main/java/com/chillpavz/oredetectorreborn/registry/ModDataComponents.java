@@ -24,7 +24,7 @@ import com.chillpavz.oredetectorreborn.item.Strain;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * The mod's data components. Each loader module registers {@link #COMPONENTS} into the game
@@ -32,7 +32,7 @@ import net.minecraft.resources.Identifier;
  */
 public final class ModDataComponents {
 
-    public static final Map<Identifier, DataComponentType<?>> COMPONENTS = new LinkedHashMap<>();
+    public static final Map<ResourceLocation, DataComponentType<?>> COMPONENTS = new LinkedHashMap<>();
 
     /**
      * Which ore a Crushed Ore or Attunement Liquid stack carries, as a bare material name
@@ -71,7 +71,7 @@ public final class ModDataComponents {
     }
 
     private static <T> DataComponentType<T> register(String name, DataComponentType<T> type) {
-        COMPONENTS.put(Identifier.fromNamespaceAndPath(Constants.MOD_ID, name), type);
+        COMPONENTS.put(ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, name), type);
         return type;
     }
 

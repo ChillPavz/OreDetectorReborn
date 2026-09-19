@@ -1,7 +1,9 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    "minecraft:breeze_rod"
+    {
+      "item": "minecraft:breeze_rod"
+    }
   ],
   "result": {
     "count": 2,

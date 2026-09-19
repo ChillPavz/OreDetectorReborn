@@ -1,0 +1,10 @@
+{
+  "type": "ore_detector_reborn:add_table",
+  "conditions": [
+    {
+      "condition": "forge:loot_table_id",
+      "loot_table_id": "minecraft:pots/trial_chambers/corridor"
+    }
+  ],
+  "table": "ore_detector_reborn:inject/trial_chambers_pot"
+}

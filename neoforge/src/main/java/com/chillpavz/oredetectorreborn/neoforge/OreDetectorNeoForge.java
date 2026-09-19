@@ -74,11 +74,18 @@ public class OreDetectorNeoForge {
         eventBus.addListener(OreDetectorNeoForge::onRegisterPayloads);
         ModNetworking.setSender(PacketDistributor::sendToPlayer);
 
-        if (FMLEnvironment.getDist() == Dist.CLIENT) {
+        // A FIELD on FML 4 (1.21.1); it became a method later.
+        if (FMLEnvironment.dist == Dist.CLIENT) {
             OreDetectorConfigScreen.register(container);
             // RegisterMenuScreensEvent is a MOD bus event, unlike RightClickItem above.
             eventBus.addListener(
                     com.chillpavz.oredetectorreborn.neoforge.client.OreDetectorNeoForgeClient::onRegisterScreens);
+            // FMLClientSetupEvent is a MOD bus event: the per-ore item model predicate.
+            eventBus.addListener(
+                    com.chillpavz.oredetectorreborn.neoforge.client.OreDetectorNeoForgeClient::onClientSetup);
+            // RenderLevelStageEvent is a GAME bus event: the x-ray.
+            NeoForge.EVENT_BUS.addListener(
+                    com.chillpavz.oredetectorreborn.neoforge.client.OreDetectorNeoForgeClient::onRenderLevel);
             // ClientTickEvent is a GAME bus event, like RightClickItem above and unlike the two
             // registrations either side of it.
             NeoForge.EVENT_BUS.addListener(

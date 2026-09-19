@@ -23,7 +23,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Where a scan actually found ore, sent to the wearer of the goggles so the client can draw it.
@@ -55,7 +55,7 @@ public record ScanHighlightPayload(BlockPos origin, int cancelRadius, int durati
     public static final int MAX_GROUPS = 8;
 
     public static final Type<ScanHighlightPayload> TYPE = new Type<>(
-            Identifier.fromNamespaceAndPath(Constants.MOD_ID, "scan_highlight"));
+            ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, "scan_highlight"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ScanHighlightPayload> STREAM_CODEC =
             StreamCodec.composite(

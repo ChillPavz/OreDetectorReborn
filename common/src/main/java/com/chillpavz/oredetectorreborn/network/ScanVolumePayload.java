@@ -22,7 +22,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * The SHAPE a scan just swept, sent so the client can outline it.
@@ -50,7 +50,7 @@ public record ScanVolumePayload(BlockPos origin, Direction into, int reach, int 
     public static final int MAX_RADIUS = 8;
 
     public static final Type<ScanVolumePayload> TYPE = new Type<>(
-            Identifier.fromNamespaceAndPath(Constants.MOD_ID, "scan_volume"));
+            ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, "scan_volume"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ScanVolumePayload> STREAM_CODEC =
             StreamCodec.composite(

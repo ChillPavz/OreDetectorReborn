@@ -5,9 +5,15 @@
     "CNC"
   ],
   "key": {
-    "S": "minecraft:string",
-    "C": "ore_detector_reborn:breeze_crystals",
-    "N": "minecraft:netherite_ingot"
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "ore_detector_reborn:breeze_crystals"
+    },
+    "N": {
+      "item": "minecraft:netherite_ingot"
+    }
   },
   "result": {
     "id": "ore_detector_reborn:goggles"

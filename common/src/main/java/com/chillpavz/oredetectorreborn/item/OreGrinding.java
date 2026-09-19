@@ -22,7 +22,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -48,7 +48,7 @@ public final class OreGrinding {
      *              registry id instead and resolved through {@link #BY_MODDED_ID}
      */
     public record Entry(String oreType, Item input, int dustYield, int bottleSize,
-                        Identifier output) {
+                        ResourceLocation output) {
 
         /**
          * True when grinding this produces ANOTHER MOD's dust rather than our own Crushed Ore.
@@ -68,7 +68,7 @@ public final class OreGrinding {
      * The same thing for other mods' materials, keyed by registry id because naming their items
      * would mean a compile dependency on them.
      */
-    public static final Map<Identifier, Entry> BY_MODDED_ID = new LinkedHashMap<>();
+    public static final Map<ResourceLocation, Entry> BY_MODDED_ID = new LinkedHashMap<>();
 
     /** Resolved from {@link #BY_MODDED_ID} on first use; see {@link #moddedInputs()}. */
     private static volatile Map<Item, Entry> modded;
@@ -152,11 +152,11 @@ public final class OreGrinding {
             return resolved;
         }
         resolved = new LinkedHashMap<>();
-        for (Map.Entry<Identifier, Entry> entry : BY_MODDED_ID.entrySet()) {
+        for (Map.Entry<ResourceLocation, Entry> entry : BY_MODDED_ID.entrySet()) {
             // containsKey first: the item registry is defaulted too, so an absent mod's id would
             // otherwise resolve to AIR and make an empty hand grindable.
             if (BuiltInRegistries.ITEM.containsKey(entry.getKey())) {
-                resolved.put(BuiltInRegistries.ITEM.getValue(entry.getKey()), entry.getValue());
+                resolved.put(BuiltInRegistries.ITEM.get(entry.getKey()), entry.getValue());
             }
         }
         modded = resolved;
@@ -165,7 +165,7 @@ public final class OreGrinding {
 
     private static void addModded(String namespace, String path, String oreType, int dustYield,
                                   int bottleSize) {
-        BY_MODDED_ID.put(Identifier.fromNamespaceAndPath(namespace, path),
+        BY_MODDED_ID.put(ResourceLocation.fromNamespaceAndPath(namespace, path),
                 new Entry(oreType, null, dustYield, bottleSize, null));
     }
 
@@ -185,9 +185,9 @@ public final class OreGrinding {
      */
     private static void addForeign(String namespace, String inputPath, String oreType,
                                    int bottleSize, String outputNamespace, String outputPath) {
-        BY_MODDED_ID.put(Identifier.fromNamespaceAndPath(namespace, inputPath),
+        BY_MODDED_ID.put(ResourceLocation.fromNamespaceAndPath(namespace, inputPath),
                 new Entry(oreType, null, 1, bottleSize,
-                        Identifier.fromNamespaceAndPath(outputNamespace, outputPath)));
+                        ResourceLocation.fromNamespaceAndPath(outputNamespace, outputPath)));
     }
 
     /**
@@ -200,7 +200,7 @@ public final class OreGrinding {
      */
     public static ItemStack outputFor(Entry entry, Item ourDust) {
         if (entry.isForeign() && BuiltInRegistries.ITEM.containsKey(entry.output())) {
-            return new ItemStack(BuiltInRegistries.ITEM.getValue(entry.output()), entry.dustYield());
+            return new ItemStack(BuiltInRegistries.ITEM.get(entry.output()), entry.dustYield());
         }
         if (entry.isForeign()) {
             // The mod that owns this dust is not installed, so nothing can be made of it. The
@@ -230,7 +230,7 @@ public final class OreGrinding {
     public static String oreTypeOfForeignDust(ItemStack stack) {
         for (Entry entry : moddedInputs().values()) {
             if (entry.isForeign() && BuiltInRegistries.ITEM.containsKey(entry.output())
-                    && stack.is(BuiltInRegistries.ITEM.getValue(entry.output()))) {
+                    && stack.is(BuiltInRegistries.ITEM.get(entry.output()))) {
                 return entry.oreType();
             }
         }

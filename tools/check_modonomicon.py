@@ -18,6 +18,8 @@ Three things are structural and silent if wrong:
 """
 import io, json, os, re, sys, zipfile
 
+from odr_build import LOADERS
+
 NS = "ore_detector_reborn"
 # Read from gradle.properties, never hardcoded: a version bump used to break every jar
 # path in here, which reads as the jars being missing rather than as a stale constant.
@@ -64,21 +66,20 @@ else:
 if book.get("generate_book_item") is False:
     bad("generate_book_item is false, so the book never appears in any creative tab")
 
-# "model" is an ITEM DEFINITION id, resolved through getModelManager().getItemModel(). Unset it
-# silently defaults to modonomicon:modonomicon_purple, so the book ships with THEIR cover and
-# nothing anywhere says so.
+# 1.21.1 (Modonomicon 1.120, read from its bytecode): "model" is looked up as
+# new ModelResourceLocation(model, "inventory"), and vanilla bakes #inventory models ONLY for
+# registered items; Modonomicon registers no extra models. A model of ours, which no registered
+# item owns, therefore draws the MISSING model (seen in game). It must be one of Modonomicon's own
+# book items. The owner accepted modonomicon_blue for 1.21.1 (19 Sept 2026).
+MODONOMICON_BOOK_MODELS = {"modonomicon:modonomicon", "modonomicon:modonomicon_blue",
+                           "modonomicon:modonomicon_green", "modonomicon:modonomicon_purple",
+                           "modonomicon:modonomicon_red"}
 model = book.get("model")
-if not model:
-    bad("book.json sets no \"model\", so the Tome renders with Modonomicon's own default cover")
-elif not model.startswith(NS + ":"):
-    bad("book.json's model %r is not one of ours" % model)
+if model not in MODONOMICON_BOOK_MODELS:
+    bad("book.json's model %r is not a Modonomicon book item, so at 1.21.1 the Tome draws the "
+        "missing model (purple and black)" % model)
 else:
-    defn = "common/src/main/resources/assets/%s/items/%s.json" % (NS, model.split(":")[1])
-    if not os.path.isfile(defn):
-        bad("book.json's model %r has no item definition at %s. It names a DEFINITION, not a "
-            "model file" % (model, defn))
-    else:
-        print("  the book uses our own cover, and its item definition exists: OK")
+    print("  the book's model %s is a registered Modonomicon book item: OK" % model)
 
 # --- categories and entries ---------------------------------------------------------------------
 categories = {}
@@ -163,7 +164,7 @@ PAGE_TYPES = {"modonomicon:text", "modonomicon:spotlight", "modonomicon:crafting
 item_refs, recipe_refs, page_count = set(), set(), 0
 
 
-def _check_item(where, what, value):
+def _check_item(where, what, value, stack=False):
     """An item reference, in one of the forms Modonomicon actually parses.
 
     THE ONE THAT CRASHED THE BOOK. Patchouli takes item[component="value"] because it parses
@@ -173,6 +174,11 @@ def _check_item(where, what, value):
     entry as a parent.
     """
     if isinstance(value, str):
+        # A spotlight item is decoded with 1.21.1's ItemStack codec, which takes ONLY the object
+        # form: a plain string failed to load three whole entries (NoSuchElementException).
+        if stack:
+            bad("%s %s is a plain string (%s); at 1.21.1 it must be {\"id\": ...}" % (where, what, value))
+            return
         if "[" in value or "]" in value:
             bad("%s %s uses Patchouli's item[component=...] syntax (%s). Modonomicon cannot parse "
                 "it; use {\"id\": ..., \"components\": {...}} instead"
@@ -216,7 +222,7 @@ for eid, data in entries.items():
                 break
         ids.append(page.get("id"))
         if page.get("item") is not None:
-            _check_item(eid, "page " + str(page.get("id")), page["item"])
+            _check_item(eid, "page " + str(page.get("id")), page["item"], stack=True)
         if page.get("recipe_id_1"):
             recipe_refs.add(page["recipe_id_1"])
     dupes = {i for i in ids if ids.count(i) > 1}
@@ -260,8 +266,19 @@ else:
     print("  every page fits, so the whole book renders at one size: OK")
 
 # --- the recipe that mints the book, per loader --------------------------------------------------
-GATES = {"fabric": "fabric:load_conditions", "neoforge": "neoforge:conditions"}
-for loader, gate in GATES.items():
+# Modonomicon ships all three loaders at 1.21.1. Forge 52 takes ONE condition object under
+# "forge:condition" (ICondition's key); a missing gate is a parse error on every world load for
+# anyone without Modonomicon (sabotage-tested on a Forge boot).
+GATES = {"fabric": "fabric:load_conditions", "neoforge": "neoforge:conditions", "forge": "forge:condition"}
+for loader in LOADERS:
+    gate = GATES[loader]
+    if gate is None:
+        p = "%s/src/main/resources/data/%s/recipe/tome_of_resonance.json" % (loader, NS)
+        if os.path.isfile(p):
+            bad("%s ships a book recipe, but there is no guidebook mod for it on this version" % loader)
+        else:
+            print("  %-8s ships no book recipe (no Modonomicon on this loader): OK" % loader)
+        continue
     p = "%s/src/main/resources/data/%s/recipe/tome_of_resonance.json" % (loader, NS)
     if not os.path.isfile(p):
         bad("%s has no recipe to craft the book" % loader)
@@ -316,9 +333,15 @@ for dirpath, _, names in os.walk(ROOT):
     for n in names:
         rel = os.path.relpath(os.path.join(dirpath, n), "common/src/main/resources").replace("\\", "/")
         want.add(rel)
-for loader in ("fabric", "neoforge"):
+for loader in LOADERS:
     jar = zipfile.ZipFile("%s/build/libs/%s-%s-%s-%s.jar" % (loader, NS, loader, MC, VER))
     names = set(jar.namelist())
+    if GATES[loader] is None:
+        if any(n.endswith("/recipe/tome_of_resonance.json") for n in names):
+            bad("%s jar carries a book recipe with no guidebook mod to back it" % loader)
+        else:
+            print("  %-8s jar carries no book recipe: OK" % loader)
+        continue
     missing = sorted(want - names)
     if missing:
         bad("%s jar is missing %d book files: %s" % (loader, len(missing), ", ".join(missing[:3])))
@@ -330,8 +353,8 @@ for loader in ("fabric", "neoforge"):
         ns, path = base.split(":")
         if ns != NS:
             continue
-        if "assets/%s/items/%s.json" % (ns, path) not in names:
-            bad("%s jar: the book references item %s, which has no item definition" % (loader, base))
+        if "assets/%s/models/item/%s.json" % (ns, path) not in names:
+            bad("%s jar: the book references item %s, which has no item model" % (loader, base))
     for ref in sorted(recipe_refs):
         ns, path = ref.split(":")
         if ns != NS:

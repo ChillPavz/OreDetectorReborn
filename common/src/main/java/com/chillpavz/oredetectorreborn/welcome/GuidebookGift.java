@@ -18,7 +18,7 @@ package com.chillpavz.oredetectorreborn.welcome;
 import com.chillpavz.oredetectorreborn.Constants;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -32,7 +32,7 @@ import net.minecraft.world.item.ItemStack;
  * patch version and that branch is deliberately one jar for the whole 26.1 line.
  *
  * <p>Happily the two share the shape that makes this free. Modonomicon's book item carries the
- * book's id in a <b>persistent</b> {@code DataComponentType<Identifier>}, exactly as Patchouli's
+ * book's id in a <b>persistent</b> {@code DataComponentType<ResourceLocation>}, exactly as Patchouli's
  * does, so a stack is minted by setting one component and a recipe can do the same with no Java at
  * all. Persistence is what makes it work: a network-only component would be rejected on save.
  *
@@ -42,13 +42,13 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class GuidebookGift {
 
-    private static final Identifier BOOK_ITEM =
-            Identifier.fromNamespaceAndPath("modonomicon", "modonomicon");
-    private static final Identifier BOOK_COMPONENT =
-            Identifier.fromNamespaceAndPath("modonomicon", "book_id");
+    private static final ResourceLocation BOOK_ITEM =
+            ResourceLocation.fromNamespaceAndPath("modonomicon", "modonomicon");
+    private static final ResourceLocation BOOK_COMPONENT =
+            ResourceLocation.fromNamespaceAndPath("modonomicon", "book_id");
     /** Must match the folder the book lives in, or the item opens nothing. */
-    private static final Identifier OUR_BOOK =
-            Identifier.fromNamespaceAndPath(Constants.MOD_ID, "resonance");
+    private static final ResourceLocation OUR_BOOK =
+            ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, "resonance");
 
     private static boolean warned;
 
@@ -65,7 +65,7 @@ public final class GuidebookGift {
      * The Tome as a stack, or an empty stack when Modonomicon is absent.
      *
      * <p>The unchecked cast is the price of having no compile dependency. It is safe as long as
-     * the book component holds an Identifier, which is what it is declared as, and it is wrapped
+     * the book component holds a ResourceLocation, which is what it is declared as, and it is wrapped
      * so that a change there costs the book rather than the game.
      */
     @SuppressWarnings("unchecked")
@@ -74,9 +74,9 @@ public final class GuidebookGift {
             return ItemStack.EMPTY;
         }
         try {
-            Item item = BuiltInRegistries.ITEM.getValue(BOOK_ITEM);
-            DataComponentType<Identifier> type = (DataComponentType<Identifier>)
-                    BuiltInRegistries.DATA_COMPONENT_TYPE.getValue(BOOK_COMPONENT);
+            Item item = BuiltInRegistries.ITEM.get(BOOK_ITEM);
+            DataComponentType<ResourceLocation> type = (DataComponentType<ResourceLocation>)
+                    BuiltInRegistries.DATA_COMPONENT_TYPE.get(BOOK_COMPONENT);
             ItemStack stack = new ItemStack(item);
             stack.set(type, OUR_BOOK);
             return stack;

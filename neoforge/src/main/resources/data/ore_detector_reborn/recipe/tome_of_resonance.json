@@ -2,7 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "minecraft:book"
+    {
+      "item": "minecraft:book"
+    }
   ],
   "result": {
     "id": "modonomicon:modonomicon",

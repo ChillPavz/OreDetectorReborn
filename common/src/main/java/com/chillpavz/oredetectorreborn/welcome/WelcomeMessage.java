@@ -43,7 +43,7 @@ public final class WelcomeMessage {
     /** Shows the notice if this player has not seen this version of it in this world. */
     public static void showIfNew(ServerPlayer player) {
         ServerLevel overworld = player.level().getServer().overworld();
-        WelcomeState state = overworld.getDataStorage().computeIfAbsent(WelcomeState.TYPE);
+        WelcomeState state = overworld.getDataStorage().computeIfAbsent(WelcomeState.FACTORY, WelcomeState.NAME);
         if (!state.markSeen(player.getUUID(), VERSION)) {
             return;
         }

@@ -54,7 +54,9 @@
       "type": "modonomicon:spotlight",
       "id": "cost",
       "title": "What a bottle carries",
-      "item": "ore_detector_reborn:crushed_ore",
+      "item": {
+        "id": "ore_detector_reborn:crushed_ore"
+      },
       "text": "The tank holds **500 finds**, and one find of any ore costs one millibucket. Rarity is in the brewing, not in the reading: one dust is three bottles, so a dust of coal carries 495 finds and a dust of ancient debris carries 36."
     },
     {

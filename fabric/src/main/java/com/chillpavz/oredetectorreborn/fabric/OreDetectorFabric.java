@@ -33,7 +33,7 @@ import me.shedaniel.autoconfig.AutoConfig;
 import me.shedaniel.autoconfig.ConfigHolder;
 import me.shedaniel.autoconfig.serializer.GsonConfigSerializer;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -72,9 +72,9 @@ public class OreDetectorFabric implements ModInitializer {
 
 
         // The payload TYPE must be registered on both sides; only the client registers a handler.
-        PayloadTypeRegistry.clientboundPlay().register(
+        PayloadTypeRegistry.playS2C().register(
                 ScanHighlightPayload.TYPE, ScanHighlightPayload.STREAM_CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(
+        PayloadTypeRegistry.playS2C().register(
                 ScanVolumePayload.TYPE, ScanVolumePayload.STREAM_CODEC);
         ModNetworking.setSender(ServerPlayNetworking::send);
 
@@ -94,7 +94,8 @@ public class OreDetectorFabric implements ModInitializer {
         UseBlockCallback.EVENT.register((player, level, hand, hit) ->
                 OreGrindingInteraction.tryOpenGrinder(level, player, hand, hit.getBlockPos()));
 
-        CreativeModeTabEvents.modifyOutputEvent(ModCreativeTabs.KEY).register(output -> {
+        // 1.21.1 Fabric API calls this ItemGroupEvents; 26.x renamed it CreativeModeTabEvents.
+        ItemGroupEvents.modifyEntriesEvent(ModCreativeTabs.KEY).register(output -> {
             ModItems.ITEMS.values().forEach(item ->
                     ModItems.creativeStacks(item).forEach(stack ->
                             output.accept(stack, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS)));

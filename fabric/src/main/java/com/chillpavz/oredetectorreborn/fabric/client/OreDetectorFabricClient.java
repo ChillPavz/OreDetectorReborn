@@ -16,17 +16,22 @@
 package com.chillpavz.oredetectorreborn.fabric.client;
 
 import com.chillpavz.oredetectorreborn.client.ClientClock;
+import com.chillpavz.oredetectorreborn.client.OreModelIndex;
 import com.chillpavz.oredetectorreborn.client.ResonanceChamberScreen;
 import com.chillpavz.oredetectorreborn.client.ScanHighlight;
 import com.chillpavz.oredetectorreborn.client.ShaderCompat;
 import com.chillpavz.oredetectorreborn.network.ScanHighlightPayload;
 import com.chillpavz.oredetectorreborn.network.ScanVolumePayload;
 import com.chillpavz.oredetectorreborn.client.GrindScreen;
+import com.chillpavz.oredetectorreborn.client.XRayRenderer;
+import com.chillpavz.oredetectorreborn.registry.ModItems;
 import com.chillpavz.oredetectorreborn.registry.ModMenus;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.object.builder.v1.client.model.FabricModelPredicateProviderRegistry;
 import net.minecraft.client.gui.screens.MenuScreens;
 
 /**
@@ -39,9 +44,17 @@ public class OreDetectorFabricClient implements ClientModInitializer {
         MenuScreens.register(ModMenus.RESONANCE_CHAMBER, ResonanceChamberScreen::new);
         MenuScreens.register(ModMenus.GRIND, GrindScreen::new);
 
-        // Iris leaves the filled box pipeline unmapped, so without this the highlight loses its
-        // fill the moment a shaderpack is on. Its own loader modules use this same API.
-        ShaderCompat.registerFilledBoxPipeline();
+        // Per-ore textures: 1.21.1 has no item model definitions, so the models pick an override
+        // by this predicate instead of selecting on the ore_type component.
+        FabricModelPredicateProviderRegistry.register(ModItems.CRUSHED_ORE, OreModelIndex.PROPERTY,
+                (stack, level, entity, seed) -> OreModelIndex.valueOf(stack));
+        FabricModelPredicateProviderRegistry.register(ModItems.ATTUNEMENT_LIQUID, OreModelIndex.PROPERTY,
+                (stack, level, entity, seed) -> OreModelIndex.valueOf(stack));
+
+        // The x-ray. LAST runs after everything else in the world, and after vanilla has taken the
+        // camera rotation back off the model-view stack, so the renderer is handed the view matrix.
+        WorldRenderEvents.LAST.register(context -> XRayRenderer.render(
+                context.positionMatrix(), context.camera().getPosition()));
 
         ClientPlayNetworking.registerGlobalReceiver(ScanHighlightPayload.TYPE,
                 (payload, context) -> ScanHighlight.accept(payload,
@@ -51,8 +64,7 @@ public class OreDetectorFabricClient implements ClientModInitializer {
                 (payload, context) -> ScanHighlight.acceptVolume(payload,
                         context.player().level().getGameTime(), context.player().level().dimension()));
 
-        // END_CLIENT_TICK fires at the tail of Minecraft.tick(), which vanilla already runs inside
-        // a gizmo collector. That is what lets the highlight be drawn without opening one here.
+        // Once per tick: works out what the highlight should show; the render hook above draws it.
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.level == null || client.player == null) {
                 return;
