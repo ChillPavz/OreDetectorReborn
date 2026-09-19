@@ -62,6 +62,18 @@ public class OreDetectorConfigData implements ConfigData {
     @ConfigEntry.Gui.Tooltip(count = 2)
     public int hasteSeconds = OreDetectorConfig.DEFAULT_HASTE_SECONDS;
 
+    // How long the goggles' ore highlight stays on screen after a scan.
+    @ConfigEntry.BoundedDiscrete(min = OreDetectorConfig.HIGHLIGHT_SECONDS_MIN,
+            max = OreDetectorConfig.HIGHLIGHT_SECONDS_MAX)
+    @ConfigEntry.Gui.Tooltip
+    public int highlightSeconds = OreDetectorConfig.DEFAULT_HIGHLIGHT_SECONDS;
+
+    // How long the outline of the scanned area stays on screen. 0 turns it off.
+    @ConfigEntry.BoundedDiscrete(min = OreDetectorConfig.VOLUME_SECONDS_MIN,
+            max = OreDetectorConfig.VOLUME_SECONDS_MAX)
+    @ConfigEntry.Gui.Tooltip
+    public int volumeSeconds = OreDetectorConfig.DEFAULT_VOLUME_SECONDS;
+
     // --- Goggles strain -----------------------------------------------------------------------
     // Nausea on crossing the strain ceiling, in seconds. 0 switches the effect off and leaves
     // only the refusal to visualise.
@@ -87,6 +99,7 @@ public class OreDetectorConfigData implements ConfigData {
         OreDetectorConfig.applyBottleYield(bottleYieldPercent);
         OreDetectorConfig.applyPourSpeed(pourSpeedPercent);
         OreDetectorConfig.applyHaste(hasteSeconds);
+        OreDetectorConfig.applyScanDisplay(highlightSeconds, volumeSeconds);
         // The legacy per-ore detectors still read the old reach fields; they keep their defaults
         // until those items are removed.
         OreDetectorConfig.apply(OreDetectorConfig.DEFAULT_DOWN_REACH, OreDetectorConfig.DEFAULT_SIDE_REACH,

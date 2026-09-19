@@ -122,5 +122,9 @@
   "text.autoconfig.ore_detector_reborn.option.hasteSeconds": "Haste from a successful scan (seconds)",
   "text.autoconfig.ore_detector_reborn.option.hasteSeconds.@Tooltip[0]": "Wearing the Goggles, a scan that finds something grants Haste for this long. Haste II when a single liquid is loaded, Haste I with two or more, so a focused tank is rewarded for the narrower scan it pays for.",
   "text.autoconfig.ore_detector_reborn.option.hasteSeconds.@Tooltip[1]": "Refused while the Goggles are strained, exactly as the highlight is. Set to 0 if the detector should not touch mining speed at all.",
+  "text.autoconfig.ore_detector_reborn.option.highlightSeconds": "Ore highlight duration (seconds)",
+  "text.autoconfig.ore_detector_reborn.option.highlightSeconds.@Tooltip": "How long the Goggles keep the ore a scan found highlighted through the rock. It still ends early if you take the Goggles off or walk away from the scan.",
+  "text.autoconfig.ore_detector_reborn.option.volumeSeconds": "Scan area outline duration (seconds)",
+  "text.autoconfig.ore_detector_reborn.option.volumeSeconds.@Tooltip": "How long the outline of the area a scan covered stays on screen. Set to 0 to turn the outline off.",
   "tooltip.ore_detector_reborn.goggles_shaders": "A shaderpack is running, so the highlight cannot draw through terrain."
 }

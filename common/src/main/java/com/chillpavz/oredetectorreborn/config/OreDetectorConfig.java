@@ -132,6 +132,38 @@ public final class OreDetectorConfig {
         hasteSeconds = clampInt(seconds, HASTE_SECONDS_MIN, HASTE_SECONDS_MAX);
     }
 
+    // --- How long a scan stays on screen ---------------------------------------------------------
+    // The goggles' ore highlight, and the outline of the area the beam covered. Both travel to the
+    // client inside their packets, so on a server it is the SERVER's setting that counts.
+    // The area outline can be switched off (0); the highlight cannot, because a highlight that
+    // never shows is what taking the goggles off already does.
+
+    public static final int HIGHLIGHT_SECONDS_MIN = 1;
+    public static final int HIGHLIGHT_SECONDS_MAX = 60;
+    public static final int DEFAULT_HIGHLIGHT_SECONDS = 12;
+    public static final int VOLUME_SECONDS_MIN = 0;
+    public static final int VOLUME_SECONDS_MAX = 10;
+    public static final int DEFAULT_VOLUME_SECONDS = 2;
+
+    public static volatile int highlightSeconds = DEFAULT_HIGHLIGHT_SECONDS;
+    public static volatile int volumeSeconds = DEFAULT_VOLUME_SECONDS;
+
+    /** Clamps and stores how long the ore highlight and the scan-area outline stay on screen. */
+    public static void applyScanDisplay(int highlight, int volume) {
+        highlightSeconds = clampInt(highlight, HIGHLIGHT_SECONDS_MIN, HIGHLIGHT_SECONDS_MAX);
+        volumeSeconds = clampInt(volume, VOLUME_SECONDS_MIN, VOLUME_SECONDS_MAX);
+    }
+
+    /** The ore highlight's lifetime, in ticks. */
+    public static int highlightTicks() {
+        return highlightSeconds * 20;
+    }
+
+    /** The scan-area outline's lifetime, in ticks; 0 means it is not shown at all. */
+    public static int volumeTicks() {
+        return volumeSeconds * 20;
+    }
+
     // --- Pour and drain speed -----------------------------------------------------------------
     // One knob for both, because the two mirror each other: what a bottle takes to go in is what
     // the same amount takes to come out. Higher is faster.

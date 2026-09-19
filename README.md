@@ -45,8 +45,8 @@ out, so one **Resonance Cauldron** and one **Nullified Bucket** cover every mix 
 
 ## Goggles
 
-Wear the goggles and a scan draws what it found as coloured boxes **through the rock**, for about
-twelve seconds. They show nothing on their own: this is not free x-ray vision, it draws only what
+Wear the goggles and a scan draws what it found as coloured boxes **through the rock**, for twelve
+seconds by default (configurable, as is the outline of the scanned area). They show nothing on their own: this is not free x-ray vision, it draws only what
 the detector already reported and only what the liquid actually paid for, nearest first.
 
 Each visualisation adds **Strain**, which bleeds off on its own. Push past the ceiling and the

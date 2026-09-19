@@ -106,11 +106,8 @@ public class AttunedDetectorItem extends Item {
      */
     public static final int LIQUID_PER_POUR = 165;
 
-    /** How long the scan volume is outlined for. Short: it is feedback, not an overlay. */
-    public static final int VOLUME_TICKS = 40;
-
-    /** How long a rested pair of goggles holds the highlight up: twelve seconds. */
-    public static final int HIGHLIGHT_TICKS = 240;
+    // How long the scan volume is outlined and the goggles hold the highlight up are config
+    // options (OreDetectorConfig.volumeTicks / highlightTicks), 2 and 12 seconds by default.
 
     /**
      * How far past the beam's own reach the player may wander before the highlight drops. The
@@ -458,7 +455,7 @@ public class AttunedDetectorItem extends Item {
         }
 
         ModNetworking.send(server, new ScanHighlightPayload(
-                clicked, reach + CANCEL_MARGIN, HIGHLIGHT_TICKS, List.copyOf(groups)));
+                clicked, reach + CANCEL_MARGIN, OreDetectorConfig.highlightTicks(), List.copyOf(groups)));
 
         Strain after = strain.plusScan(now);
         Strain.set(head, after);
@@ -503,9 +500,10 @@ public class AttunedDetectorItem extends Item {
      */
     private static void showVolume(Player player, BlockPos clicked, Direction into, int reach,
                                    int radius) {
-        if (player instanceof ServerPlayer server) {
+        int ticks = OreDetectorConfig.volumeTicks();
+        if (ticks > 0 && player instanceof ServerPlayer server) {
             ModNetworking.send(server, new ScanVolumePayload(
-                    clicked.immutable(), into, reach, radius, VOLUME_TICKS));
+                    clicked.immutable(), into, reach, radius, ticks));
         }
     }
 
