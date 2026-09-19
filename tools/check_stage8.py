@@ -11,10 +11,7 @@ comments first, so a mention in a javadoc block cannot pass them.
 """
 import io, json, re, sys, zipfile
 
-NS = "ore_detector_reborn"
-# Read from gradle.properties, never hardcoded: a version bump used to break every jar
-# path in here, which reads as the jars being missing rather than as a stale constant.
-VER = re.search(r"^version=(.+)$", io.open("gradle.properties", encoding="utf-8").read(), re.M).group(1).strip()
+from odr_build import NS, LOADERS, jar as open_jar
 ok = True
 
 
@@ -125,7 +122,8 @@ if "EquipmentSlot.HEAD" not in highlight_src or "ModItems.GOGGLES" not in highli
 WIRING = {
     "fabric": [
         ("fabric/src/main/java/com/chillpavz/oredetectorreborn/fabric/OreDetectorFabric.java",
-         [("PayloadTypeRegistry.clientboundPlay().register(", "the payload type is never registered"),
+         # 1.21.11 Fabric API names it playS2C(); 26.x renamed it clientboundPlay().
+         [("PayloadTypeRegistry.playS2C().register(", "the payload type is never registered"),
           ("ModNetworking.setSender(", "no sender is installed, so every packet is dropped")]),
         ("fabric/src/main/java/com/chillpavz/oredetectorreborn/fabric/client/OreDetectorFabricClient.java",
          [("ClientPlayNetworking.registerGlobalReceiver(", "no receiver, so scan results are ignored"),
@@ -144,6 +142,22 @@ WIRING = {
          [("ScanHighlight.tick(", "no client tick hook, so the highlight is never drawn"),
           # clearAll, not clear: the scan VOLUME lives beside the highlight now, and clear() alone
           # would leave a box hanging in whatever world the player joins next.
+          ("ScanHighlight.clearAll(", "the highlight and volume are never dropped when leaving a "
+                                     "world; clear() alone leaves the volume behind")]),
+    ],
+    "forge": [
+        ("forge/src/main/java/com/chillpavz/oredetectorreborn/forge/OreDetectorForge.java",
+         [(".add(ScanHighlightPayload.TYPE,", "the highlight payload is never added to the channel"),
+          (".add(ScanVolumePayload.TYPE,", "the volume payload is never added to the channel"),
+          ("OreDetectorForgeClient.onHighlight(", "no handler reaches the client, so scan results are ignored"),
+          ("ModNetworking.setSender(", "no sender is installed, so every packet is dropped")]),
+        ("forge/src/main/java/com/chillpavz/oredetectorreborn/forge/client/OreDetectorForgeClient.java",
+         # The tick hook is a GAME-bus event: a static BUS, never getBus(modBus). The wrong bus
+         # registers without complaint and never fires.
+         [("TickEvent.ClientTickEvent.Post.BUS.addListener(", "the client tick hook is not on the game bus"),
+          ("ScanHighlight.tick(", "no client tick hook, so the highlight is never drawn"),
+          ("ScanHighlight.accept(", "no handler reaches ScanHighlight.accept"),
+          ("ScanHighlight.acceptVolume(", "no handler reaches ScanHighlight.acceptVolume"),
           ("ScanHighlight.clearAll(", "the highlight and volume are never dropped when leaving a "
                                      "world; clear() alone leaves the volume behind")]),
     ],
@@ -179,9 +193,9 @@ LANG_KEYS = [
     "tooltip.%s.strain_rested" % NS,
     "hud.%s.strained" % NS,
 ]
-for loader in ("fabric", "neoforge"):
+for loader in LOADERS:
     print("\n=== %s jar ===" % loader)
-    jar = zipfile.ZipFile("%s/build/libs/%s-%s-26.2-%s.jar" % (loader, NS, loader, VER))
+    jar = open_jar(loader)
     names = set(jar.namelist())
     for cls in CLASSES:
         if cls not in names:

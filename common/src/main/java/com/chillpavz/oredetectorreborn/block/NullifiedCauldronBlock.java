@@ -20,7 +20,7 @@ import com.chillpavz.oredetectorreborn.registry.ModItems;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.cauldron.CauldronInteractions;
+import net.minecraft.core.cauldron.CauldronInteraction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -66,7 +66,7 @@ public class NullifiedCauldronBlock extends AbstractCauldronBlock
 
     public NullifiedCauldronBlock(Properties properties) {
         // No vanilla interactions: everything this cauldron does is handled below.
-        super(properties, CauldronInteractions.EMPTY);
+        super(properties, CauldronInteraction.EMPTY);
         registerDefaultState(stateDefinition.any().setValue(LEVEL, 1));
     }
 

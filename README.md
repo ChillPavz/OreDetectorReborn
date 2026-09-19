@@ -1,7 +1,7 @@
 # Ore Detector Reborn
 
 One ore detector, attuned to whatever you want to find, built around the Trial Chamber.
-For Minecraft **26.2** on **Fabric** and **NeoForge**.
+For Minecraft **1.21.11** on **Fabric**, **NeoForge** and **Forge**.
 
 Instead of carrying a separate detector for every ore, you brew an **Attunement Liquid** from that
 ore and pour it in. The detector finds what it is attuned to, and its range depends on how focused
@@ -45,8 +45,8 @@ out, so one **Resonance Cauldron** and one **Nullified Bucket** cover every mix 
 
 ## Goggles
 
-Wear the goggles and a scan draws what it found as coloured boxes **through the rock**, for about
-twelve seconds. They show nothing on their own: this is not free x-ray vision, it draws only what
+Wear the goggles and a scan draws what it found as coloured boxes **through the rock**, for twelve
+seconds by default (configurable, as is the outline of the scanned area). They show nothing on their own: this is not free x-ray vision, it draws only what
 the detector already reported and only what the liquid actually paid for, nearest first.
 
 Each visualisation adds **Strain**, which bleeds off on its own. Push past the ceiling and the
@@ -55,6 +55,16 @@ blocked, so the numbers keep coming even when the picture will not. All three st
 configurable, and the effect can be switched off entirely.
 
 An eleven step **advancement tree** lays the whole progression out in game.
+
+## The Tome of Resonance
+
+With [Modonomicon](https://modrinth.com/mod/modonomicon) installed you are handed the **Tome of
+Resonance** the first time you enter a world: three chapters and ten entries covering the whole
+loop, with the recipes drawn in. Modonomicon is optional, and without it you lose the book and
+nothing else. You can craft another from a plain book.
+
+Modonomicon has no Forge build for 1.21.11, so on Forge there is no book. Everything else works the
+same on all three loaders.
 
 ## Modded ores
 
@@ -76,25 +86,26 @@ If you want the classic detectors, or you play below 1.21, use Legacy. Trial Cha
 
 ## Building
 
-Requires **JDK 25**.
+Requires **JDK 24**.
 
 ```bash
 ./gradlew build
 ```
 
-Jars land in `fabric/build/libs/` and `neoforge/build/libs/`. Ignore the `-sources` and `-javadoc`
-files.
+Jars land in `fabric/build/libs/`, `neoforge/build/libs/` and `forge/build/libs/`. Ignore the
+`-sources` and `-javadoc` files.
 
 ## Dependencies
 
-| Mod | Fabric | NeoForge | Notes |
-|-----|:---:|:---:|-------|
-| Fabric API | required | not applicable | |
-| Cloth Config | required | required | powers the config screen |
-| Mod Menu | optional | not applicable | adds the config button on Fabric |
-| Create | optional | optional | adds zinc to the ore pipeline |
-| Seamless Ores | optional | optional | its ore variants are detected too |
-| Universal Ores | optional | not applicable | its ore variants are detected too |
+| Mod | Fabric | NeoForge | Forge | Notes |
+|-----|:---:|:---:|:---:|-------|
+| Fabric API | required | not applicable | not applicable | |
+| Cloth Config | required | required | required | powers the config screen; on Forge use the [Cloth Config API Forge](https://modrinth.com/mod/cloth-config-forge) port |
+| Mod Menu | optional | not applicable | not applicable | adds the config button on Fabric |
+| Modonomicon | optional | optional | not available | renders the Tome of Resonance |
+| Create | optional | optional | optional | adds zinc to the ore pipeline |
+| Seamless Ores | optional | optional | optional | its ore variants are detected too |
+| Universal Ores | optional | not applicable | not applicable | its ore variants are detected too |
 
 ## Licence and credits
 

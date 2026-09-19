@@ -22,7 +22,6 @@ import java.util.UUID;
 import com.chillpavz.oredetectorreborn.Constants;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
@@ -52,7 +51,8 @@ public class WelcomeState extends SavedData {
     }, state -> state.seen);
 
     public static final SavedDataType<WelcomeState> TYPE = new SavedDataType<>(
-            Identifier.fromNamespaceAndPath(Constants.MOD_ID, "welcome"),
+            // 1.21.11 names saved data by file name; the Identifier form arrives at 26.1.
+            Constants.MOD_ID + "_welcome",
             WelcomeState::new, CODEC, DataFixTypes.LEVEL);
 
     private final Map<UUID, Integer> seen = new HashMap<>();

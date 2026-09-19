@@ -10,6 +10,8 @@ being taken on trust.
 """
 import io, json, os, re, sys, zipfile
 
+from odr_build import LOADERS, MC
+
 NS = "ore_detector_reborn"
 # Read from gradle.properties, never hardcoded: a version bump used to break every jar
 # path in here, which reads as the jars being missing rather than as a stale constant.
@@ -91,6 +93,11 @@ create_jar = None
 for name in os.listdir(".."):
     if name.startswith("create-fly") and name.endswith(".jar"):
         create_jar = os.path.join("..", name)
+_refs = "../../Seamless Ores/references/jars"
+if create_jar is None and os.path.isdir(_refs):
+    for name in sorted(os.listdir(_refs)):
+        if name.startswith(MC + "-create-fly") and name.endswith(".jar"):
+            create_jar = os.path.join(_refs, name)
 if create_jar:
     names = set(zipfile.ZipFile(create_jar).namelist())
     for path, ore in sorted(table.get("create", {}).items()):
@@ -107,7 +114,8 @@ else:
     print("  (no Create jar alongside the project, Create ids not verified)")
 
 # --- Seamless Ores: check against that project's own blockstates -------------------------------
-seamless_dir = "../../Seamless Ores/seamlessores-26.2-multiloader/common/src/main/resources/assets/seamlessores/blockstates"
+# The Seamless Ores project for THIS version: its ids are not guaranteed identical across versions.
+seamless_dir = ("../../Seamless Ores/seamlessores-%s-multiloader/common/src/main/resources/assets/seamlessores/blockstates" % MC)
 if os.path.isdir(seamless_dir):
     real = {n[:-5] for n in os.listdir(seamless_dir) if n.endswith(".json")}
     missing = sorted(p for p in table.get("seamlessores", {}) if p not in real)
@@ -134,9 +142,9 @@ grind_src = source(SRC + "item/OreGrinding.java")
 _mc = re.search(r"^minecraft_version=(.+)$",
                 io.open("gradle.properties", encoding="utf-8").read(),
                 re.M).group(1).strip()
-_mc_major = re.search(r"^minecraft_version=(.+)$",
-                      io.open("gradle.properties", encoding="utf-8").read(),
-                      re.M).group(1).strip().split(".")[0]
+# Another mod's reference jar is named "<exact MC version>-<its own file name>". Match that prefix:
+# a major-version substring ("1" for 1.21.11) matched every jar and picked a 26.1.2 one.
+_mc_prefix = _mc + "-"
 foreign = re.findall(r'addForeign\("([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*(\d+),\s*'
                      r'"([^"]+)",\s*"([^"]+)"\)', grind_src)
 if not foreign:
@@ -177,7 +185,7 @@ else:
             if not os.path.isdir(d):
                 continue
             for name in sorted(os.listdir(d)):
-                if name.endswith(".jar") and ns in name.replace("-", "") and _mc_major in name:
+                if name.endswith(".jar") and ns in name.replace("-", "") and name.startswith(_mc_prefix):
                     jar = os.path.join(d, name)
         if jar is None:
             print("  (no %s jar on disk, its ids not verified)" % ns)
@@ -207,7 +215,7 @@ for ns in sorted(table):
         if not os.path.isdir(d):
             continue
         for name in sorted(os.listdir(d)):
-            if name.endswith(".jar") and ns in name.lower().replace("-", "") and _mc_major in name:
+            if name.endswith(".jar") and ns in name.lower().replace("-", "") and name.startswith(_mc_prefix):
                 jar = os.path.join(d, name)
     if jar is None:
         print("  (no %s jar on disk, its %d ore ids not verified)" % (ns, len(table[ns])))
@@ -281,6 +289,10 @@ WIRING = [
      "ServerPlayConnectionEvents.JOIN.register("),
     ("neoforge/src/main/java/com/chillpavz/oredetectorreborn/neoforge/OreDetectorNeoForge.java",
      "PlayerEvent.PlayerLoggedInEvent"),
+    # A GAME-bus event on Forge: the static BUS. It stays silent for every mod if any mod's loading
+    # produced a warning (the client shuts the bus down), which is outside our control.
+    ("forge/src/main/java/com/chillpavz/oredetectorreborn/forge/OreDetectorForge.java",
+     "PlayerEvent.PlayerLoggedInEvent.BUS.addListener("),
 ]
 for path, needle in WIRING:
     text = source(path)
@@ -290,7 +302,7 @@ for path, needle in WIRING:
         print("  %-12s shows the welcome message: OK" % path.split("/")[0])
 
 # --- the built jars -----------------------------------------------------------------------------
-for loader in ("fabric", "neoforge"):
+for loader in LOADERS:
     print("\n=== %s jar ===" % loader)
     jar = zipfile.ZipFile("%s/build/libs/%s-%s-%s-%s.jar" % (loader, NS, loader, _mc, VER))
     names = set(jar.namelist())

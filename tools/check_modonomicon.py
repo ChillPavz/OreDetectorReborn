@@ -18,6 +18,8 @@ Three things are structural and silent if wrong:
 """
 import io, json, os, re, sys, zipfile
 
+from odr_build import LOADERS
+
 NS = "ore_detector_reborn"
 # Read from gradle.properties, never hardcoded: a version bump used to break every jar
 # path in here, which reads as the jars being missing rather than as a stale constant.
@@ -260,8 +262,18 @@ else:
     print("  every page fits, so the whole book renders at one size: OK")
 
 # --- the recipe that mints the book, per loader --------------------------------------------------
-GATES = {"fabric": "fabric:load_conditions", "neoforge": "neoforge:conditions"}
-for loader, gate in GATES.items():
+# Forge has no Modonomicon for 1.21.11, so it must ship NO book recipe: an ungated one is a parse
+# error on every world load, and there is nothing for a gated one to make.
+GATES = {"fabric": "fabric:load_conditions", "neoforge": "neoforge:conditions", "forge": None}
+for loader in LOADERS:
+    gate = GATES[loader]
+    if gate is None:
+        p = "%s/src/main/resources/data/%s/recipe/tome_of_resonance.json" % (loader, NS)
+        if os.path.isfile(p):
+            bad("%s ships a book recipe, but there is no guidebook mod for it on this version" % loader)
+        else:
+            print("  %-8s ships no book recipe (no Modonomicon on this loader): OK" % loader)
+        continue
     p = "%s/src/main/resources/data/%s/recipe/tome_of_resonance.json" % (loader, NS)
     if not os.path.isfile(p):
         bad("%s has no recipe to craft the book" % loader)
@@ -316,9 +328,15 @@ for dirpath, _, names in os.walk(ROOT):
     for n in names:
         rel = os.path.relpath(os.path.join(dirpath, n), "common/src/main/resources").replace("\\", "/")
         want.add(rel)
-for loader in ("fabric", "neoforge"):
+for loader in LOADERS:
     jar = zipfile.ZipFile("%s/build/libs/%s-%s-%s-%s.jar" % (loader, NS, loader, MC, VER))
     names = set(jar.namelist())
+    if GATES[loader] is None:
+        if any(n.endswith("/recipe/tome_of_resonance.json") for n in names):
+            bad("%s jar carries a book recipe with no guidebook mod to back it" % loader)
+        else:
+            print("  %-8s jar carries no book recipe: OK" % loader)
+        continue
     missing = sorted(want - names)
     if missing:
         bad("%s jar is missing %d book files: %s" % (loader, len(missing), ", ".join(missing[:3])))

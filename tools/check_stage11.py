@@ -12,6 +12,8 @@ testing there proved nothing about it.
 """
 import io, json, os, re, sys, zipfile
 
+from odr_build import LOADERS
+
 NS = "ore_detector_reborn"
 # Read from gradle.properties, never hardcoded: a version bump used to break every jar
 # path in here, which reads as the jars being missing rather than as a stale constant.
@@ -74,6 +76,21 @@ elif "result != InteractionResult.PASS" not in neo_main:
     bad("NeoForge's grind handler does not gate its cancel on a non-PASS result")
 else:
     print("  NeoForge cancels only on a real grind: OK")
+
+# Forge (EventBus 7): a Predicate listener cancels by RETURNING true, so it must return true only on
+# a non-PASS result, and hand that result back through setCancellationResult.
+if "forge" in LOADERS:
+    forge_main = source("forge/src/main/java/com/chillpavz/oredetectorreborn/forge/OreDetectorForge.java")
+    _rc = re.search(r"boolean onRightClickBlock\(.*?\n    \}", forge_main, re.DOTALL)
+    if "PlayerInteractEvent.RightClickBlock.BUS.addListener(" not in forge_main or not _rc:
+        bad("Forge does not listen on RightClickBlock's game bus, so the grinder never opens")
+    elif ("result != InteractionResult.PASS" not in _rc.group(0)
+          or "setCancellationResult(result)" not in _rc.group(0)
+          or "return false;" not in _rc.group(0)):
+        bad("Forge's grind handler does not cancel only on a real grind (non-PASS result, "
+            "setCancellationResult, return false otherwise)")
+    else:
+        print("  Forge cancels only on a real grind: OK")
 
 # --- the sneak gate ---------------------------------------------------------------------------
 # Without it the handler swallows EVERY right-click on a grindstone whenever the player happens to
@@ -290,9 +307,10 @@ if re.search(r"^import net\.minecraft\.client\.", shader_src, re.M):
 goggles_src = source("common/src/main/java/com/chillpavz/oredetectorreborn/item/GogglesItem.java")
 if "ShaderCompat.shaderPackInUse()" not in goggles_src:
     bad("the goggles tooltip never mentions a shaderpack, so the highlight just looks broken")
-for loader in ("fabric", "neoforge"):
+_CLASS = {"fabric": "Fabric", "neoforge": "NeoForge", "forge": "Forge"}
+for loader in LOADERS:
     path = ("%s/src/main/java/com/chillpavz/oredetectorreborn/%s/client/OreDetector%sClient.java"
-            % (loader, loader, "Fabric" if loader == "fabric" else "NeoForge"))
+            % (loader, loader, _CLASS[loader]))
     text = source(path)
     if "registerFilledBoxPipeline()" not in text:
         bad("%s never registers the filled box pipeline with Iris" % loader)
@@ -365,10 +383,10 @@ for node in tree:
                 % (node, chain))
 print("  every advancement descends from the root: OK")
 
-# --- the strain options must exist identically on BOTH loaders -----------------------------------
+# --- the strain options must exist identically on EVERY loader -----------------------------------
 OPTIONS = ["nauseaSeconds", "strainPerScan", "strainDecayTicks"]
 print()
-for loader in ("fabric", "neoforge"):
+for loader in LOADERS:
     path = ("%s/src/main/java/com/chillpavz/oredetectorreborn/%s/config/OreDetectorConfigData.java"
             % (loader, loader))
     text = source(path)
@@ -399,9 +417,24 @@ for annot, count, field in re.findall(
     tooltip_counts[field] = int(count) if count else 1
 print()
 print("  config options: %s" % ", ".join(option_fields))
+# Each loader has its own config class (Forge uses the unofficial Cloth Config port). They must
+# declare the same options with the same tooltip annotations, or one loader's screen differs.
+for loader in LOADERS:
+    if loader == "fabric":
+        continue
+    other = source("%s/src/main/java/com/chillpavz/oredetectorreborn/%s/config/OreDetectorConfigData.java"
+                   % (loader, loader))
+    other_fields = re.findall(r"public int (\w+)\s*=", other)
+    other_tips = {f: int(c) if c else 1 for _, c, f in re.findall(
+        r"@ConfigEntry\.Gui\.Tooltip(\(count\s*=\s*(\d+)\))?\s*public int (\w+)", other)}
+    if other_fields != option_fields or other_tips != tooltip_counts:
+        bad("%s's config options or tooltips differ from fabric's: %s vs %s"
+            % (loader, other_fields, option_fields))
+    else:
+        print("  %-8s config declares the same %d options and tooltips: OK" % (loader, len(option_fields)))
 
 # --- the built jars --------------------------------------------------------------------------------
-for loader in ("fabric", "neoforge"):
+for loader in LOADERS:
     print("\n=== %s jar ===" % loader)
     jar = zipfile.ZipFile("%s/build/libs/%s-%s-%s-%s.jar" % (loader, NS, loader, MC, VER))
     lang = json.loads(jar.read("assets/%s/lang/en_us.json" % NS).decode("utf-8"))

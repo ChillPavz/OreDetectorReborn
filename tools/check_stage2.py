@@ -7,10 +7,7 @@ texture is a purple cube. A missing lang key shows the raw translation string.
 """
 import zipfile, json, io, re, sys
 
-NS = "ore_detector_reborn"
-# Read from gradle.properties, never hardcoded: a version bump used to break every jar
-# path in here, which reads as the jars being missing rather than as a stale constant.
-VER = re.search(r"^version=(.+)$", io.open("gradle.properties", encoding="utf-8").read(), re.M).group(1).strip()
+from odr_build import NS, LOADERS, jar
 ok = True
 def bad(m):
     global ok; ok = False; print("  FAIL: " + m)
@@ -32,9 +29,9 @@ for ore, (item, yld, dmg) in tiers.items():
 if "redstone" in tiers:
     bad("redstone should NOT be grindable; vanilla redstone dust feeds the chamber directly")
 
-for loader in ("fabric", "neoforge"):
+for loader in LOADERS:
     print("\n=== %s ===" % loader)
-    z = zipfile.ZipFile("%s/build/libs/%s-%s-26.2-%s.jar" % (loader, NS, loader, VER))
+    z = jar(loader)
     files = {n for n in z.namelist() if not n.endswith("/")}
     lang = json.loads(z.read("assets/%s/lang/en_us.json" % NS).decode("utf-8"))
 
@@ -98,7 +95,7 @@ for loader in ("fabric", "neoforge"):
 
 # --- creative tab must expand crushed ore into one stack per ore ---------------------------
 # A bare crushed_ore stack carries no ore, so it renders as the fallback and is useless. Both
-# loaders must go through ModItems.creativeStacks, and nothing in the build enforces that.
+# loader must go through ModItems.creativeStacks, and nothing in the build enforces that.
 _strip = lambda t: re.sub(r'//.*', '', t)
 items_src = io.open("common/src/main/java/com/chillpavz/oredetectorreborn/registry/ModItems.java",
                     encoding="utf-8").read()
@@ -106,7 +103,8 @@ if "creativeStacks(Item" not in _strip(items_src) or "item == CRUSHED_ORE" not i
     bad("ModItems.creativeStacks does not special-case CRUSHED_ORE")
 for _loader, _path in (
         ("fabric", "fabric/src/main/java/com/chillpavz/oredetectorreborn/fabric/OreDetectorFabric.java"),
-        ("neoforge", "neoforge/src/main/java/com/chillpavz/oredetectorreborn/neoforge/OreDetectorNeoForge.java")):
+        ("neoforge", "neoforge/src/main/java/com/chillpavz/oredetectorreborn/neoforge/OreDetectorNeoForge.java"),
+        ("forge", "forge/src/main/java/com/chillpavz/oredetectorreborn/forge/OreDetectorForge.java")):
     if "ModItems.creativeStacks(" not in _strip(io.open(_path, encoding="utf-8").read()):
         bad("%s builds its creative tab without ModItems.creativeStacks, so only a bare "
             "crushed ore would appear in it" % _loader)

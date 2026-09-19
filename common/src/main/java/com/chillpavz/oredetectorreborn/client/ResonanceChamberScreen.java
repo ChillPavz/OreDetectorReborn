@@ -18,7 +18,7 @@ package com.chillpavz.oredetectorreborn.client;
 import com.chillpavz.oredetectorreborn.Constants;
 import com.chillpavz.oredetectorreborn.block.ResonanceChamberBlockEntity;
 import com.chillpavz.oredetectorreborn.menu.ResonanceChamberMenu;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
@@ -29,9 +29,8 @@ import net.minecraft.world.entity.player.Inventory;
 /**
  * The Resonance Chamber's interface.
  *
- * <p>26.2 draws screens through the extract-then-render split, so the drawing goes in
- * {@code extractBackground} against a {@link GuiGraphicsExtractor}; there is no {@code GuiGraphics}
- * and no {@code renderBg} any more. Layout and arithmetic are taken from vanilla's own
+ * <p>1.21.11 still draws screens directly, so the drawing goes in {@code renderBg} against a
+ * {@link GuiGraphics}. (26.2 split this into extract-then-render.) Layout and arithmetic are taken from vanilla's own
  * BrewingStandScreen, because the background is a recolour of vanilla's sheet and nothing moved.
  *
  * <p>The fuel gauge is our recoloured sprite. The progress arrow and the bubbles are still
@@ -62,7 +61,15 @@ public class ResonanceChamberScreen extends AbstractContainerScreen<ResonanceCha
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTick) {
+    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        // At 1.21.11 a container screen draws its own hover tooltips, as vanilla's brewing stand
+        // does; without this the slots show no item tooltips at all.
+        super.render(guiGraphics, mouseX, mouseY, partialTick);
+        renderTooltip(guiGraphics, mouseX, mouseY);
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics extractor, float partialTick, int mouseX, int mouseY) {
         int x = (width - imageWidth) / 2;
         int y = (height - imageHeight) / 2;
         extractor.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, x, y, 0.0F, 0.0F,
