@@ -11,6 +11,7 @@ NS = "ore_detector_reborn"
 # Read from gradle.properties, never hardcoded: a version bump used to break every jar
 # path in here, which reads as the jars being missing rather than as a stale constant.
 VER = re.search(r"^version=(.+)$", io.open("gradle.properties", encoding="utf-8").read(), re.M).group(1).strip()
+MC = re.search(r"^minecraft_version=(.+)$", io.open("gradle.properties", encoding="utf-8").read(), re.M).group(1).strip()
 ok = True
 def bad(m):
     global ok; ok = False; print("  FAIL: " + m)
@@ -34,7 +35,7 @@ if "redstone" in tiers:
 
 for loader in ("fabric", "neoforge"):
     print("\n=== %s ===" % loader)
-    z = zipfile.ZipFile("%s/build/libs/%s-%s-26.2-%s.jar" % (loader, NS, loader, VER))
+    z = zipfile.ZipFile("%s/build/libs/%s-%s-%s-%s.jar" % (loader, NS, loader, MC, VER))
     files = {n for n in z.namelist() if not n.endswith("/")}
     lang = json.loads(z.read("assets/%s/lang/en_us.json" % NS).decode("utf-8"))
 

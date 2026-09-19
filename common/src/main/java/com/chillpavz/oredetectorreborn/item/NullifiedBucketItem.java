@@ -23,6 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -76,7 +77,7 @@ public class NullifiedBucketItem extends Item {
             }
             ItemStack empty = new ItemStack(Items.BUCKET);
             if (!player.getInventory().add(empty)) {
-                player.drop(empty, false);
+                player.drop(empty, false, Prediction.PREDICTED);
             }
         }
         level.playSound(null, pos, fluid.getType() == Fluids.LAVA

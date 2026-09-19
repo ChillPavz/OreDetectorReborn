@@ -1,7 +1,7 @@
 # Ore Detector Reborn
 
 One ore detector, attuned to whatever you want to find, built around the Trial Chamber.
-For Minecraft **26.2** on **Fabric** and **NeoForge**.
+For Minecraft **26.3** on **Fabric** and **NeoForge**.
 
 Instead of carrying a separate detector for every ore, you brew an **Attunement Liquid** from that
 ore and pour it in. The detector finds what it is attuned to, and its range depends on how focused
@@ -45,8 +45,8 @@ out, so one **Resonance Cauldron** and one **Nullified Bucket** cover every mix 
 
 ## Goggles
 
-Wear the goggles and a scan draws what it found as coloured boxes **through the rock**, for about
-twelve seconds. They show nothing on their own: this is not free x-ray vision, it draws only what
+Wear the goggles and a scan draws what it found as coloured boxes **through the rock**, for twelve
+seconds by default (configurable, as is the outline of the scanned area). They show nothing on their own: this is not free x-ray vision, it draws only what
 the detector already reported and only what the liquid actually paid for, nearest first.
 
 Each visualisation adds **Strain**, which bleeds off on its own. Push past the ceiling and the

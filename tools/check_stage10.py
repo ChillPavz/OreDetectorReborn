@@ -107,7 +107,7 @@ else:
     print("  (no Create jar alongside the project, Create ids not verified)")
 
 # --- Seamless Ores: check against that project's own blockstates -------------------------------
-seamless_dir = "../../Seamless Ores/seamlessores-26.2-multiloader/common/src/main/resources/assets/seamlessores/blockstates"
+seamless_dir = "../../Seamless Ores/seamlessores-26.3-multiloader/common/src/main/resources/assets/seamlessores/blockstates"
 if os.path.isdir(seamless_dir):
     real = {n[:-5] for n in os.listdir(seamless_dir) if n.endswith(".json")}
     missing = sorted(p for p in table.get("seamlessores", {}) if p not in real)

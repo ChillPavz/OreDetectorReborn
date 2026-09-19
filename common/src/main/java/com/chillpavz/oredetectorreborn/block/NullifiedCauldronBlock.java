@@ -17,12 +17,11 @@ package com.chillpavz.oredetectorreborn.block;
 
 import com.chillpavz.oredetectorreborn.registry.ModBlocks;
 import com.chillpavz.oredetectorreborn.registry.ModItems;
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.cauldron.CauldronInteractions;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -54,9 +53,6 @@ import net.minecraft.world.phys.BlockHitResult;
 public class NullifiedCauldronBlock extends AbstractCauldronBlock
         implements net.minecraft.world.level.block.EntityBlock {
 
-    public static final MapCodec<NullifiedCauldronBlock> CODEC = RecordCodecBuilder.mapCodec(
-            instance -> instance.group(propertiesCodec()).apply(instance, NullifiedCauldronBlock::new));
-
     public static final IntegerProperty LEVEL = IntegerProperty.create("level", 1, 4);
     public static final int MIN_LEVEL = 1;
     public static final int MAX_LEVEL = 4;
@@ -68,11 +64,6 @@ public class NullifiedCauldronBlock extends AbstractCauldronBlock
         // No vanilla interactions: everything this cauldron does is handled below.
         super(properties, CauldronInteractions.EMPTY);
         registerDefaultState(stateDefinition.any().setValue(LEVEL, 1));
-    }
-
-    @Override
-    public MapCodec<NullifiedCauldronBlock> codec() {
-        return CODEC;
     }
 
     @Override
@@ -162,7 +153,7 @@ public class NullifiedCauldronBlock extends AbstractCauldronBlock
             stack.shrink(1);
             ItemStack filled = new ItemStack(ModItems.NULLIFIED_BUCKET);
             if (!player.getInventory().add(filled)) {
-                player.drop(filled, false);
+                player.drop(filled, false, Prediction.PREDICTED);
             }
             level.setBlock(pos, Blocks.CAULDRON.defaultBlockState(), 3);
         }

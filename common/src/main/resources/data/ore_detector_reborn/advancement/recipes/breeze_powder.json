@@ -14,7 +14,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "ore_detector_reborn:breeze_powder"
+        "recipes": "ore_detector_reborn:breeze_powder"
       }
     }
   },

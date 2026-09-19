@@ -15,6 +15,7 @@
  */
 package com.chillpavz.oredetectorreborn.client;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 import com.chillpavz.oredetectorreborn.Constants;
@@ -105,9 +106,12 @@ public final class ShaderCompat {
         try {
             Class<?> programClass = Class.forName(IRIS_PROGRAM);
             Object program = Enum.valueOf(programClass.asSubclass(Enum.class), PROGRAM_FOR_FILL);
-            Class<?> pipelineClass = Class.forName("com.mojang.blaze3d.pipeline.RenderPipeline");
-            Object filledBox = Class.forName("net.minecraft.client.renderer.RenderPipelines")
-                    .getField("DEBUG_FILLED_BOX").get(null);
+            Field filledBoxField = Class.forName("net.minecraft.client.renderer.RenderPipelines")
+                    .getField("DEBUG_FILLED_BOX");
+            // The pipeline type is read off the field rather than named: it moved package at 26.3
+            // (blaze3d to renderpearl), and a hardcoded name fails here with nothing but a log line.
+            Class<?> pipelineClass = filledBoxField.getType();
+            Object filledBox = filledBoxField.get(null);
             api.getClass()
                     .getMethod("assignPipeline", pipelineClass, programClass)
                     .invoke(api, filledBox, program);

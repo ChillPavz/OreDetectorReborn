@@ -16,7 +16,6 @@
 package com.chillpavz.oredetectorreborn.neoforge;
 
 import com.chillpavz.oredetectorreborn.Constants;
-import com.chillpavz.oredetectorreborn.neoforge.config.OreDetectorConfigData;
 import com.chillpavz.oredetectorreborn.neoforge.config.OreDetectorConfigScreen;
 import com.chillpavz.oredetectorreborn.item.OreGrindingInteraction;
 import com.chillpavz.oredetectorreborn.network.ModNetworking;
@@ -30,9 +29,6 @@ import com.chillpavz.oredetectorreborn.registry.ModMenus;
 import com.chillpavz.oredetectorreborn.registry.ModDataComponents;
 import com.chillpavz.oredetectorreborn.registry.ModItems;
 import com.chillpavz.oredetectorreborn.registry.ModSounds;
-import me.shedaniel.autoconfig.AutoConfig;
-import me.shedaniel.autoconfig.ConfigHolder;
-import me.shedaniel.autoconfig.serializer.GsonConfigSerializer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.InteractionResult;
 import net.neoforged.api.distmarker.Dist;
@@ -55,13 +51,15 @@ public class OreDetectorNeoForge {
 
     public OreDetectorNeoForge(IEventBus eventBus, ModContainer container) {
         // Load config first so items pick up the durability multiplier when they are created.
-        AutoConfig.register(OreDetectorConfigData.class, GsonConfigSerializer::new);
-        ConfigHolder<OreDetectorConfigData> config = AutoConfig.getConfigHolder(OreDetectorConfigData.class);
-        config.getConfig().applyToRuntime();
-        config.registerSaveListener((holder, data) -> {
-            data.applyToRuntime();
-            return InteractionResult.SUCCESS;
-        });
+        // Cloth Config is OPTIONAL on NeoForge: without it the mod runs on the defaults the config
+        // holder starts with, and has no config screen. Its classes are only touched in the bridge.
+        boolean cloth = net.neoforged.fml.ModList.get().isLoaded("cloth_config");
+        if (cloth) {
+            com.chillpavz.oredetectorreborn.neoforge.config.ClothConfigBridge.load();
+        } else {
+            Constants.LOG.info("Cloth Config is not installed, so Ore Detector Reborn runs on its default "
+                    + "settings and has no config screen. Install Cloth Config to change them.");
+        }
 
         eventBus.addListener(OreDetectorNeoForge::onRegister);
         // RightClickBlock is a GAME bus event, not a mod bus one. Registering it on the
@@ -75,7 +73,10 @@ public class OreDetectorNeoForge {
         ModNetworking.setSender(PacketDistributor::sendToPlayer);
 
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
-            OreDetectorConfigScreen.register(container);
+            // The config screen is Cloth's; everything else here works without it.
+            if (cloth) {
+                OreDetectorConfigScreen.register(container);
+            }
             // RegisterMenuScreensEvent is a MOD bus event, unlike RightClickItem above.
             eventBus.addListener(
                     com.chillpavz.oredetectorreborn.neoforge.client.OreDetectorNeoForgeClient::onRegisterScreens);

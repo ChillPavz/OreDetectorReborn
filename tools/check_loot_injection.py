@@ -40,13 +40,38 @@ else:
         if d.get("type") != "neoforge:add_table":
             fail.append("%s: type is %r, expected 'neoforge:add_table'" % (f, d.get("type")))
             continue
-        conds = [c for c in d.get("conditions", [])
-                 if c.get("condition") == "neoforge:loot_table_id"]
-        if len(conds) != 1:
-            fail.append("%s: expected exactly one neoforge:loot_table_id condition, found %d"
-                        % (f, len(conds)))
+        # 26.3 reads ONE "condition" dispatched on "type". The 26.2 "conditions" list is not an
+        # error there, it is ignored, and an add_table with no condition injects into EVERY table.
+        if "conditions" in d:
+            fail.append("%s: uses the pre-26.3 'conditions' list, which 26.3 ignores" % f)
             continue
-        neo_pairs.add((conds[0]["loot_table_id"], d["table"]))
+        cond = d.get("condition") or {}
+        if cond.get("type") != "neoforge:loot_table_id":
+            fail.append("%s: expected one neoforge:loot_table_id condition, found %r" % (f, cond))
+            continue
+        neo_pairs.add((cond["loot_table_id"], d["table"]))
+
+# --- no pre-26.3 loot keys anywhere in our own tables -------------------------------------------
+# "conditions"/"functions" (and "condition"/"function" as the dispatch key) became
+# "condition"/"modifier" dispatched on "type". The old keys are dropped without a log line, which
+# turns a 25% drop into a certain one.
+def old_keys(node, where):
+    if isinstance(node, dict):
+        for k in ("conditions", "functions", "function"):
+            if k in node:
+                fail.append("%s: pre-26.3 loot key %r, ignored at 26.3" % (where, k))
+        if isinstance(node.get("condition"), str):
+            fail.append("%s: pre-26.3 'condition' dispatch key, 26.3 dispatches on 'type'" % where)
+        for v in node.values():
+            old_keys(v, where)
+    elif isinstance(node, list):
+        for v in node:
+            old_keys(v, where)
+for root, _, files in os.walk(TABLE_DIR):
+    for f in sorted(files):
+        if f.endswith(".json"):
+            p = os.path.join(root, f)
+            old_keys(json.load(io.open(p, encoding="utf-8")), p)
 
 # --- compare -------------------------------------------------------------------------------
 for pair in sorted(java_pairs - neo_pairs):

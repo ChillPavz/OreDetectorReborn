@@ -15,6 +15,7 @@ NS = "ore_detector_reborn"
 # Read from gradle.properties, never hardcoded: a version bump used to break every jar
 # path in here, which reads as the jars being missing rather than as a stale constant.
 VER = re.search(r"^version=(.+)$", io.open("gradle.properties", encoding="utf-8").read(), re.M).group(1).strip()
+MC = re.search(r"^minecraft_version=(.+)$", io.open("gradle.properties", encoding="utf-8").read(), re.M).group(1).strip()
 ok = True
 
 
@@ -181,7 +182,7 @@ LANG_KEYS = [
 ]
 for loader in ("fabric", "neoforge"):
     print("\n=== %s jar ===" % loader)
-    jar = zipfile.ZipFile("%s/build/libs/%s-%s-26.2-%s.jar" % (loader, NS, loader, VER))
+    jar = zipfile.ZipFile("%s/build/libs/%s-%s-%s-%s.jar" % (loader, NS, loader, MC, VER))
     names = set(jar.namelist())
     for cls in CLASSES:
         if cls not in names:

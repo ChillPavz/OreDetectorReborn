@@ -39,7 +39,9 @@ public final class BreezeLootInjection {
         LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
             ResourceKey<LootTable> ours = LootInjections.TABLES.get(key);
             if (ours != null) {
-                tableBuilder.withPool(LootPool.lootPool().add(NestedLootTable.lootTableReference(ours)));
+                // A reference from the lookup the table itself is being decoded with, so it binds to our
+                // table once the loot registry finishes loading, exactly as a JSON reference would.
+                tableBuilder.withPool(LootPool.lootPool().add(NestedLootTable.lootTableReference(registries.getOrThrow(ours))));
             }
         });
     }

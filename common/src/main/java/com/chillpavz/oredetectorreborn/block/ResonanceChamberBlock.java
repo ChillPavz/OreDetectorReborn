@@ -16,7 +16,6 @@
 package com.chillpavz.oredetectorreborn.block;
 
 import com.chillpavz.oredetectorreborn.registry.ModBlockEntities;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
@@ -41,7 +40,6 @@ import net.minecraft.world.phys.BlockHitResult;
  */
 public class ResonanceChamberBlock extends BaseEntityBlock {
 
-    public static final MapCodec<ResonanceChamberBlock> CODEC = simpleCodec(ResonanceChamberBlock::new);
     public static final BooleanProperty[] HAS_BOTTLE = new BooleanProperty[]{
             BooleanProperty.create("has_bottle_0"),
             BooleanProperty.create("has_bottle_1"),
@@ -54,11 +52,6 @@ public class ResonanceChamberBlock extends BaseEntityBlock {
                 .setValue(HAS_BOTTLE[0], false)
                 .setValue(HAS_BOTTLE[1], false)
                 .setValue(HAS_BOTTLE[2], false));
-    }
-
-    @Override
-    public MapCodec<ResonanceChamberBlock> codec() {
-        return CODEC;
     }
 
     @Override

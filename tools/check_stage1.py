@@ -10,6 +10,7 @@ import zipfile, json, io, re, sys
 NS = "ore_detector_reborn"
 # Read from gradle.properties, never hardcoded.
 VER = re.search(r"^version=(.+)$", io.open("gradle.properties", encoding="utf-8").read(), re.M).group(1).strip()
+MC = re.search(r"^minecraft_version=(.+)$", io.open("gradle.properties", encoding="utf-8").read(), re.M).group(1).strip()
 ok = True
 def bad(m):
     global ok; ok = False; print("  FAIL: " + m)
@@ -22,7 +23,7 @@ print("items registered via ITEMS: %d (%d new materials: %s)" % (len(ids), len(m
 
 for loader in ("fabric", "neoforge"):
     print("\n=== %s ===" % loader)
-    z = zipfile.ZipFile("%s/build/libs/%s-%s-26.2-%s.jar" % (loader, NS, loader, VER))
+    z = zipfile.ZipFile("%s/build/libs/%s-%s-%s-%s.jar" % (loader, NS, loader, MC, VER))
     names = set(z.namelist())
     files = {n for n in names if not n.endswith("/")}      # skip zip directory entries
     lang = json.loads(z.read("assets/%s/lang/en_us.json" % NS).decode("utf-8"))
@@ -65,7 +66,7 @@ for loader in ("fabric", "neoforge"):
     elif "%s:breeze_powder" % NS not in json.loads(z.read(wc).decode("utf-8"))["ingredients"]:
         bad("wind charge override does not consume breeze powder")
     else:
-        print("  recipes use the 26.2 ingredient form; wind_charge override present: OK")
+        print("  recipes use the plain-string ingredient form; wind_charge override present: OK")
 
     glms = sorted(p for p in files if "/loot_modifiers/" in p and p.endswith(".json"))
     if loader == "neoforge":

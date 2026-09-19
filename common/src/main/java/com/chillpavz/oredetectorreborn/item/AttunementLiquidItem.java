@@ -21,6 +21,7 @@ import com.chillpavz.oredetectorreborn.registry.ModDataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -132,7 +133,7 @@ public class AttunementLiquidItem extends Item {
             AttunedDetectorItem.setTank(detector, tank.pour(ore, accepted));
             stack.shrink(1);
             if (!player.getInventory().add(new ItemStack(Items.GLASS_BOTTLE))) {
-                player.drop(new ItemStack(Items.GLASS_BOTTLE), false);
+                player.drop(new ItemStack(Items.GLASS_BOTTLE), false, Prediction.PREDICTED);
             }
         }
         level.playSound(null, player.getX(), player.getY(), player.getZ(),

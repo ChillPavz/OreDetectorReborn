@@ -101,7 +101,7 @@
   "message.ore_detector_reborn.welcome.chambers": "Everything starts in a Trial Chamber. Breeze rods, shards, crystals and heavy cores are what build the detector, the X-Ray Goggles and the Resonance Chamber.",
   "message.ore_detector_reborn.welcome.advancements": "Press L to open your advancements. The whole progression is laid out there, step by step.",
   "message.ore_detector_reborn.welcome.guidebook": "The Tome of Resonance is in your inventory. It covers the whole loop, and you can craft another from a plain book.",
-  "message.ore_detector_reborn.welcome.legacy": "Looking for the twelve single-ore detectors? Those are Ore Detector Legacy, a separate mod that installs alongside this one without conflicting.",
+  "message.ore_detector_reborn.welcome.legacy": "Looking for the classic single-ore detectors? Those are Ore Detector Legacy, a separate mod that installs alongside this one without conflicting.",
   "text.autoconfig.ore_detector_reborn.option.nauseaSeconds": "Goggle strain: Nausea length (seconds)",
   "text.autoconfig.ore_detector_reborn.option.nauseaSeconds.@Tooltip": "How long Nausea lasts when the goggles are pushed past their strain ceiling. Set to 0 to remove the effect and keep only the refusal.",
   "text.autoconfig.ore_detector_reborn.option.strainPerScan": "Goggle strain: added per scan",
@@ -122,5 +122,9 @@
   "text.autoconfig.ore_detector_reborn.option.hasteSeconds": "Haste from a successful scan (seconds)",
   "text.autoconfig.ore_detector_reborn.option.hasteSeconds.@Tooltip[0]": "Wearing the Goggles, a scan that finds something grants Haste for this long. Haste II when a single liquid is loaded, Haste I with two or more, so a focused tank is rewarded for the narrower scan it pays for.",
   "text.autoconfig.ore_detector_reborn.option.hasteSeconds.@Tooltip[1]": "Refused while the Goggles are strained, exactly as the highlight is. Set to 0 if the detector should not touch mining speed at all.",
+  "text.autoconfig.ore_detector_reborn.option.highlightSeconds": "Ore highlight duration (seconds)",
+  "text.autoconfig.ore_detector_reborn.option.highlightSeconds.@Tooltip": "How long the Goggles keep the ore a scan found highlighted through the rock. It still ends early if you take the Goggles off or walk away from the scan.",
+  "text.autoconfig.ore_detector_reborn.option.volumeSeconds": "Scan area outline duration (seconds)",
+  "text.autoconfig.ore_detector_reborn.option.volumeSeconds.@Tooltip": "How long the outline of the area a scan covered stays on screen. Set to 0 to turn the outline off.",
   "tooltip.ore_detector_reborn.goggles_shaders": "A shaderpack is running, so the highlight cannot draw through terrain."
 }

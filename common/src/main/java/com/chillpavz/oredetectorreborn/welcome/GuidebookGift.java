@@ -19,6 +19,7 @@ import com.chillpavz.oredetectorreborn.Constants;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -98,7 +99,7 @@ public final class GuidebookGift {
             return;
         }
         if (!player.getInventory().add(book)) {
-            player.drop(book, false);
+            player.drop(book, false, Prediction.PREDICTED);
         }
     }
 }
