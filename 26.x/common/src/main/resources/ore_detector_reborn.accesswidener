@@ -1,0 +1,19 @@
+accessWidener v2 official
+# Two classes a mod cannot construct at 26.1.x, because both the constructor and the nested
+# supplier interface are private and neither has a public factory or Builder:
+#   MenuType        - the Resonance Chamber's menu (private on every 26.x version)
+#   BlockEntityType - the Resonance Chamber's block entity (public from 26.2, same descriptor)
+# One jar serves 26.1 to 26.3, so it carries both pairs; widening a member that is already public
+# changes nothing.
+#
+# TWO javap traps sit behind these four lines, and each one produced a confidently wrong answer:
+#  1. The LOOM jar already has Fabric API's transitive access wideners applied, so it reports
+#     members as public that a mod genuinely cannot touch.
+#  2. The NeoForm jar under common/build/moddev/artifacts/ has THIS FILE's transformer applied to
+#     it by the build. So once an entry exists, that jar reports its target as public and reading
+#     it "confirms" the entry is unnecessary. Only a jar built with no access transformer at all
+#     says what vanilla actually ships.
+accessible class net/minecraft/world/inventory/MenuType$MenuSupplier
+accessible method net/minecraft/world/inventory/MenuType <init> (Lnet/minecraft/world/inventory/MenuType$MenuSupplier;Lnet/minecraft/world/flag/FeatureFlagSet;)V
+accessible class net/minecraft/world/level/block/entity/BlockEntityType$BlockEntitySupplier
+accessible method net/minecraft/world/level/block/entity/BlockEntityType <init> (Lnet/minecraft/world/level/block/entity/BlockEntityType$BlockEntitySupplier;Ljava/util/Set;)V

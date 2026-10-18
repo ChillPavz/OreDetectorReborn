@@ -1,0 +1,47 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'Fabric'
+                    url = uri('https://maven.fabricmc.net')
+                }
+            }
+            filter {
+                includeGroupAndSubgroups('net.fabricmc')
+            }
+        }
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+// ONE FOLDER, ONE SHIPPED JAR PER LOADER FOR ALL OF 26.x. -Pmc picks a file in versions/: everything
+// that changes with Minecraft lives there and nowhere else, so no stale value can shadow it.
+//   ./gradlew build              the shipped build, compiled against 26.1.2, claims 26.1 to 26.3
+//   ./gradlew build -Pmc=26.2    compile check against 26.2 (jars named -check, never uploaded)
+//   ./gradlew build -Pmc=26.3    compile check against 26.3
+def band = providers.gradleProperty('mc').getOrElse('26.1.x')
+def bandFile = file("versions/${band}.properties")
+if (!bandFile.exists()) {
+    def known = file('versions').list().findAll { it.endsWith('.properties') }.collect { it - '.properties' }.sort()
+    throw new GradleException("Unknown Minecraft band '${band}' (-Pmc). Known: ${known.join(', ')}")
+}
+def bandProps = new Properties()
+bandFile.withInputStream { bandProps.load(it) }
+gradle.beforeProject { p ->
+    p.ext.set('mc_band', band)
+    bandProps.each { key, value -> p.ext.set(key as String, value) }
+}
+logger.lifecycle("Ore Detector Reborn, Minecraft band ${band} (${bandProps.minecraft_version}, jar ${bandProps.jar_label})")
+
+// This should match the folder name of the project, or else IDEA may complain (see https://youtrack.jetbrains.com/issue/IDEA-317606)
+rootProject.name = 'ore_detector_reborn-26.x'
+includeBuild('build-logic')
+include('common')
+include('fabric')
+include('neoforge')
