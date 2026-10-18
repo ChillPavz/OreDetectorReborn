@@ -16,7 +16,8 @@ java {
 tasks.withType(Jar).configureEach {
     // Ship the licence and the notice, which PolyForm Shield requires be passed on, alongside
     // the record of MIT material this mod still descends from.
-    from(rootProject.files('LICENSE', 'NOTICE')) {
+    // One copy of each for the whole repository, at its root (rootProject is this toolchain folder).
+    from(rootProject.files('../LICENSE', '../NOTICE')) {
         rename { "${it}_${mod_name}" }
     }
 }

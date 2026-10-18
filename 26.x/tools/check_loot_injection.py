@@ -17,6 +17,9 @@ Run: python tools/check_loot_injection.py
 """
 import io, json, os, re, sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "shared", "tools"))
+import band  # noqa: E402,F401  (src/main paths follow files into shared/)
+
 NS = "ore_detector_reborn"
 JAVA = "common/src/main/java/com/chillpavz/oredetectorreborn/loot/LootInjections.java"
 LAYERS = {"base": "", "mc26.3": "mc26.3/"}

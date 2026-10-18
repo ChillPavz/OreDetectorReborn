@@ -34,9 +34,17 @@ configurations {
     }
 }
 
+// What every band and loader ships lives once in the repository's shared/ folder; the narrower
+// shared layers (shared/eras/<bands>/common) come from shared-sources.gradle.
+sourceSets.main.java.srcDir('../../shared/java')
+sourceSets.main.resources.srcDir('../../shared/resources')
+apply from: '../../shared/gradle/shared-sources.gradle'
+
+// One artifact per source folder: the template's sourceDirectories.singleFile throws as soon as
+// there are two.
 artifacts {
-    commonJava sourceSets.main.java.sourceDirectories.singleFile
-    commonResources sourceSets.main.resources.sourceDirectories.singleFile
+    sourceSets.main.java.srcDirs.findAll { it.exists() }.each { commonJava it }
+    sourceSets.main.resources.srcDirs.findAll { it.exists() }.each { commonResources it }
 }
 
 // Implement mcgradleconventions loader attribute

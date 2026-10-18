@@ -85,14 +85,16 @@ repositories {
     }
 }
 
+// One LICENSE and NOTICE for the whole repository, at its root (rootProject is this toolchain
+// folder). NOTICE carries the record of the MIT material this mod descends from.
 sourcesJar {
-    from(rootProject.file('LICENSE')) {
+    from(rootProject.files('../LICENSE', '../NOTICE')) {
         rename { "${it}_${mod_name}" }
     }
 }
 
 jar {
-    from(rootProject.file('LICENSE')) {
+    from(rootProject.files('../LICENSE', '../NOTICE')) {
         rename { "${it}_${mod_name}" }
     }
 

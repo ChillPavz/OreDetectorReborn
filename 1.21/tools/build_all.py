@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 BANDS = ["1.21.1", "1.21.11"]
-GRADLEW = "gradlew.bat" if os.name == "nt" else "./gradlew"
+GRADLEW = os.path.abspath("gradlew.bat" if os.name == "nt" else "gradlew")
 
 
 def main():

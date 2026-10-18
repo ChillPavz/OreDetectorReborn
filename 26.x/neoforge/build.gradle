@@ -3,6 +3,9 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
+// The shared layers that name this loader (shared/loaders, shared/eras).
+apply from: '../../shared/gradle/shared-sources.gradle'
+
 repositories {
     maven { url = 'https://maven.shedaniel.me/' }
 }
