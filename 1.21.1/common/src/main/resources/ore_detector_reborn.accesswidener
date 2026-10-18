@@ -1,0 +1,16 @@
+accessWidener v2 named
+# What a mod cannot reach at 1.21.1 (read from the raw, un-widened client jar via the Mojang mappings):
+#   MenuType        - private constructor, package-private MenuSupplier. The Resonance Chamber's menu.
+#   BlockEntityType - BlockEntityType.Builder.of is public, but its BlockEntitySupplier parameter is
+#                     package-private, so a method reference cannot target it from outside.
+#
+# TWO javap traps sit behind these lines, and each one produced a confidently wrong answer:
+#  1. The LOOM jar already has Fabric API's transitive access wideners applied, so it reports
+#     members as public that a mod genuinely cannot touch.
+#  2. The NeoForm jar under common/build/moddev/artifacts/ has THIS FILE's transformer applied to
+#     it by the build. So once an entry exists, that jar reports its target as public and reading
+#     it "confirms" the entry is unnecessary. Only a jar built with no access transformer at all
+#     says what vanilla actually ships.
+accessible class net/minecraft/world/inventory/MenuType$MenuSupplier
+accessible method net/minecraft/world/inventory/MenuType <init> (Lnet/minecraft/world/inventory/MenuType$MenuSupplier;Lnet/minecraft/world/flag/FeatureFlagSet;)V
+accessible class net/minecraft/world/level/block/entity/BlockEntityType$BlockEntitySupplier

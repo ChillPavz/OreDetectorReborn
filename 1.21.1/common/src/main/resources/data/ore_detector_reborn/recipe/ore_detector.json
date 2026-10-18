@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  R",
+    " HR",
+    "HCR"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:breeze_rod"
+    },
+    "H": {
+      "item": "minecraft:heavy_core"
+    },
+    "C": {
+      "item": "minecraft:comparator"
+    }
+  },
+  "result": {
+    "id": "ore_detector_reborn:ore_detector"
+  }
+}

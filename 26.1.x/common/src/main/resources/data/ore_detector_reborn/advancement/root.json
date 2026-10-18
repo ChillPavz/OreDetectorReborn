@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "ore_detector_reborn:ore_detector"
+    },
+    "title": {
+      "translate": "advancements.ore_detector_reborn.root.title"
+    },
+    "description": {
+      "translate": "advancements.ore_detector_reborn.root.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false,
+    "background": "ore_detector_reborn:gui/advancements/backgrounds/trial_chamber"
+  },
+  "criteria": {
+    "installed": {
+      "trigger": "minecraft:tick"
+    }
+  },
+  "requirements": [
+    [
+      "installed"
+    ]
+  ]
+}

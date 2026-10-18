@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "#": {
+      "tag": "minecraft:stone_crafting_materials"
+    },
+    "R": {
+      "item": "minecraft:breeze_rod"
+    }
+  },
+  "pattern": [
+    " R ",
+    "###"
+  ],
+  "result": {
+    "id": "ore_detector_reborn:resonance_chamber"
+  }
+}
