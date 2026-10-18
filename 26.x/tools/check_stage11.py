@@ -15,7 +15,9 @@ import io, json, os, re, sys, zipfile
 NS = "ore_detector_reborn"
 # Read from gradle.properties, never hardcoded: a version bump used to break every jar
 # path in here, which reads as the jars being missing rather than as a stale constant.
-from band import VER, MC, jar_path  # versions/<band>.properties over gradle.properties
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "..", "shared", "tools"))
+from band import VER, MINECRAFT as MC, jar_path  # versions/<band>.properties over gradle.properties
 
 # The Minecraft version is read from gradle.properties rather than hardcoded, so these
 # scripts work unchanged on every backport branch.
@@ -316,6 +318,34 @@ if triggers != {"minecraft:tick"}:
         "hidden until the player earns something" % sorted(triggers))
 else:
     print("\n  root is granted on the first tick, so the tab always exists: OK")
+
+
+# The tab background's FORMAT changed between 1.21.4 and 1.21.6: up to there it is a full texture
+# path (<ns>:textures/gui/....png), after it an asset id (<ns>:gui/...). The wrong one draws the
+# magenta and black missing texture with no log line, as 1.21.1 shipped it before 4.0.0. Read from
+# every BUILT jar, since each band's root.json lives in its own era folder.
+def _root_background_check():
+    import re as _re
+    import zipfile as _zip
+    from band import MINECRAFT as _mc, jar_path as _band_jar
+    _jar_path = lambda l: _band_jar(l, NS)
+    full = _mc in ("1.21", "1.21.1") or (_mc.startswith("1.21.") and int(_mc.split(".")[2]) <= 5)
+    for _loader in ('fabric', 'neoforge'):
+        _bg = json.loads(_zip.ZipFile(_jar_path(_loader)).read(
+            "data/%s/advancement/root.json" % NS).decode("utf-8"))["display"]["background"]
+        if full:
+            ok = _re.fullmatch(r"[a-z_]+:textures/.+\.png", _bg) is not None
+        else:
+            ok = _re.fullmatch(r"[a-z_]+:(?!textures/)[a-z_/]+", _bg) is not None
+        form = "a full texture path" if full else "an asset id"
+        if not ok:
+            bad("%s: root advancement background %r is the wrong form for Minecraft %s (%s expected)"
+                % (_loader, _bg, _mc, form))
+        else:
+            print("  %s: root background is %s, right for Minecraft %s: OK" % (_loader, form, _mc))
+
+
+_root_background_check()
 
 depths = {}
 

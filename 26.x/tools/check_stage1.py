@@ -9,7 +9,9 @@ import zipfile, json, io, re, sys
 
 NS = "ore_detector_reborn"
 # Read from gradle.properties, never hardcoded.
-from band import VER, MC, jar_path  # versions/<band>.properties over gradle.properties
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "..", "shared", "tools"))
+from band import VER, MINECRAFT as MC, jar_path  # versions/<band>.properties over gradle.properties
 ok = True
 def bad(m):
     global ok; ok = False; print("  FAIL: " + m)

@@ -14,7 +14,9 @@ import io, json, re, sys, zipfile
 NS = "ore_detector_reborn"
 # Read from gradle.properties, never hardcoded: a version bump used to break every jar
 # path in here, which reads as the jars being missing rather than as a stale constant.
-from band import VER, MC, jar_path  # versions/<band>.properties over gradle.properties
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "..", "shared", "tools"))
+from band import VER, MINECRAFT as MC, jar_path  # versions/<band>.properties over gradle.properties
 ok = True
 
 
