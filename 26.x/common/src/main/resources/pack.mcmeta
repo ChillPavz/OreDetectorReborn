@@ -8,7 +8,7 @@
     },
     "overlays": {
         "entries": [
-            {"directory": "mc26.3", "formats": [121, 999], "min_format": 121, "max_format": 999}
+            {"directory": "mc26.3", "min_format": 121, "max_format": 999}
         ]
     }
 }
