@@ -267,10 +267,9 @@ else:
     print("  every page fits, so the whole book renders at one size: OK")
 
 # --- the recipe that mints the book, per loader --------------------------------------------------
-# Modonomicon ships all three loaders at 1.21.1. Forge 52 takes ONE condition object under
-# "forge:condition" (ICondition's key); a missing gate is a parse error on every world load for
-# anyone without Modonomicon (sabotage-tested on a Forge boot).
-GATES = {"fabric": "fabric:load_conditions", "neoforge": "neoforge:conditions", "forge": "forge:condition"}
+# Each loader gates the recipe on Modonomicon being present: an ungated one is a parse error on
+# every world load for anyone without it.
+GATES = {"fabric": "fabric:load_conditions", "neoforge": "neoforge:conditions"}
 for loader in LOADERS:
     gate = GATES[loader]
     if gate is None:

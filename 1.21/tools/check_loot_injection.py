@@ -3,12 +3,9 @@
 
 The loot itself lives in one JSON per injection under
 common/src/main/resources/data/<ns>/loot_table/inject/. Fabric reaches those tables through the
-Java map in LootInjections, NeoForge through a neoforge:add_table modifier per JSON file, and Forge
-(which has no add_table of its own) through the mod's own ore_detector_reborn:add_table, listed in
-data/forge/loot_modifiers/global_loot_modifiers.json. Nothing in the build makes them agree, and a
-mismatch is silent on every loader: the loot simply never appears on one of them. On Forge a
-modifier file that the global list does not name is never loaded at all. This checks they match,
-that every table they name exists, and that the Forge modifier type is the one the mod registers.
+Java map in LootInjections, NeoForge through a neoforge:add_table modifier per JSON file.
+Nothing in the build makes them agree, and a mismatch is silent: the loot simply never appears on
+one loader. This checks they match and that every table they name exists.
 
 Run: python tools/check_loot_injection.py
 """
@@ -18,13 +15,10 @@ from odr_build import NS, LOADERS
 
 JAVA = "common/src/main/java/com/chillpavz/oredetectorreborn/loot/LootInjections.java"
 TABLE_DIR = "common/src/main/resources/data/%s/loot_table" % NS
-FORGE_MAIN = "forge/src/main/java/com/chillpavz/oredetectorreborn/forge/OreDetectorForge.java"
-FORGE_MODIFIER = "forge/src/main/java/com/chillpavz/oredetectorreborn/forge/loot/AddTableModifier.java"
 
 # loader -> (modifier type, loot_table_id condition)
 MODIFIERS = {
     "neoforge": ("neoforge:add_table", "neoforge:loot_table_id"),
-    "forge": (NS + ":add_table", "forge:loot_table_id"),
 }
 
 fail = []
@@ -71,25 +65,6 @@ for loader in LOADERS:
         continue
     pairs[loader], files = read_modifiers(loader)
 
-    if loader == "forge":
-        # Forge only loads the modifiers the global list names; an unlisted file is dead data.
-        gl = "forge/src/main/resources/data/forge/loot_modifiers/global_loot_modifiers.json"
-        listed = set(json.load(io.open(gl, encoding="utf-8")).get("entries", [])) \
-            if os.path.isfile(gl) else set()
-        if not listed:
-            fail.append("forge: %s is missing or lists nothing" % gl)
-        on_disk = {"%s:%s" % (NS, f[:-5]) for f in files}
-        for m in sorted(on_disk - listed):
-            fail.append("forge: modifier %s is not in global_loot_modifiers.json, so it never loads" % m)
-        for m in sorted(listed - on_disk):
-            fail.append("forge: global_loot_modifiers.json names %s, which has no file" % m)
-        # The type the JSON names must be the serializer the mod registers, and the codec field
-        # must be the one the JSON uses.
-        main = io.open(FORGE_MAIN, encoding="utf-8").read()
-        if not re.search(r'GLOBAL_LOOT_MODIFIER_SERIALIZERS[\s\S]{0,200}"add_table"', main):
-            fail.append("forge: %s does not register the add_table serializer" % FORGE_MAIN)
-        if 'fieldOf("table")' not in io.open(FORGE_MODIFIER, encoding="utf-8").read():
-            fail.append("forge: AddTableModifier's codec does not read a 'table' field")
 
 # --- compare every loader against Fabric ---------------------------------------------------
 for loader in pairs:

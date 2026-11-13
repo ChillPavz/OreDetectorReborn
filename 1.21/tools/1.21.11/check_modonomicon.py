@@ -263,9 +263,9 @@ else:
     print("  every page fits, so the whole book renders at one size: OK")
 
 # --- the recipe that mints the book, per loader --------------------------------------------------
-# Forge has no Modonomicon for 1.21.11, so it must ship NO book recipe: an ungated one is a parse
-# error on every world load, and there is nothing for a gated one to make.
-GATES = {"fabric": "fabric:load_conditions", "neoforge": "neoforge:conditions", "forge": None}
+# Each loader gates the recipe on Modonomicon being present: an ungated one is a parse error on
+# every world load for anyone without it.
+GATES = {"fabric": "fabric:load_conditions", "neoforge": "neoforge:conditions"}
 for loader in LOADERS:
     gate = GATES[loader]
     if gate is None:

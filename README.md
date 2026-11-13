@@ -1,8 +1,7 @@
 # Ore Detector Reborn
 
 One ore detector, attuned to whatever you want to find, built around the Trial Chamber.
-For Minecraft **1.21 to 1.21.1**, **1.21.11** and **26.1 to 26.3**; see [Versions](#versions) for
-which loaders each one runs on.
+For Minecraft **1.21 to 1.21.1**, **1.21.11** and **26.1 to 26.3**, on Fabric and NeoForge.
 
 Instead of carrying a separate detector for every ore, you brew an **Attunement Liquid** from that
 ore and pour it in. The detector finds what it is attuned to, and its range depends on how focused
@@ -65,8 +64,6 @@ Resonance** the first time you enter a world: three chapters and ten entries cov
 loop, with the recipes drawn in. Modonomicon is optional, and without it you lose the book and
 nothing else. You can craft another from a plain book.
 
-Modonomicon has no Forge build for 1.21.11, so on Forge 1.21.11 there is no book.
-
 ## Modded ores
 
 Create's zinc grinds and detects like any vanilla ore, and the ore variants added by **Seamless
@@ -77,25 +74,28 @@ Wider support for other ore mods is planned.
 
 ## Versions
 
-| Minecraft | Fabric | NeoForge | Forge |
-|---|:---:|:---:|:---:|
-| 26.1, 26.1.1, 26.1.2, 26.2, 26.3 | yes | yes | no |
-| 1.21.11 | yes | yes | yes |
-| 1.21, 1.21.1 | yes | yes | yes |
+| Minecraft | Fabric | NeoForge |
+|---|:---:|:---:|
+| 26.1, 26.1.1, 26.1.2, 26.2, 26.3 | yes | yes |
+| 1.21.11 | yes | yes |
+| 1.21, 1.21.1 | yes | yes |
 
 One file per loader covers every version that loader runs on.
 
+Forge on 1.21 to 1.21.1 and 1.21.11 gets no further updates: its last release is 3.0.0, which stays
+available.
+
 ## Dependencies
 
-| Mod | Fabric | NeoForge | Forge | Notes |
-|-----|:---:|:---:|:---:|-------|
-| Fabric API | required | not applicable | not applicable | |
-| Cloth Config | required | required on 1.21.x, optional on 26.x | required | powers the config screen; on Forge 1.21.11 use the [Cloth Config API Forge](https://modrinth.com/mod/cloth-config-forge) port. Without it on NeoForge 26.x the mod runs on its defaults and has no config screen |
-| Mod Menu | optional | not applicable | not applicable | adds the config button on Fabric |
-| Modonomicon | optional | optional | optional on 1.21.1 | renders the Tome of Resonance |
-| Create | optional | optional | optional | adds zinc to the ore pipeline |
-| Seamless Ores | optional | optional | optional | its ore variants are detected too |
-| Universal Ores | optional | not applicable | not applicable | its ore variants are detected too |
+| Mod | Fabric | NeoForge | Notes |
+|-----|:---:|:---:|-------|
+| Fabric API | required | not applicable | |
+| Cloth Config | required | required on 1.21.x, optional on 26.x | powers the config screen. Without it on NeoForge 26.x the mod runs on its defaults and has no config screen |
+| Mod Menu | optional | not applicable | adds the config button on Fabric |
+| Modonomicon | optional | optional | renders the Tome of Resonance |
+| Create | optional | optional | adds zinc to the ore pipeline |
+| Seamless Ores | optional | optional | its ore variants are detected too |
+| Universal Ores | optional | not applicable | its ore variants are detected too |
 
 ## Relationship to Ore Detector Legacy
 

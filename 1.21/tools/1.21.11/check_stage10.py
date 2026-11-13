@@ -289,10 +289,6 @@ WIRING = [
      "ServerPlayConnectionEvents.JOIN.register("),
     ("neoforge/src/main/java/com/chillpavz/oredetectorreborn/neoforge/OreDetectorNeoForge.java",
      "PlayerEvent.PlayerLoggedInEvent"),
-    # A GAME-bus event on Forge: the static BUS. It stays silent for every mod if any mod's loading
-    # produced a warning (the client shuts the bus down), which is outside our control.
-    ("forge/src/main/java/com/chillpavz/oredetectorreborn/forge/OreDetectorForge.java",
-     "PlayerEvent.PlayerLoggedInEvent.BUS.addListener("),
 ]
 for path, needle in WIRING:
     text = source(path)

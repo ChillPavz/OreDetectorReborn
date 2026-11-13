@@ -290,9 +290,6 @@ WIRING = [
      "ServerPlayConnectionEvents.JOIN.register("),
     ("neoforge/src/main/java/com/chillpavz/oredetectorreborn/neoforge/OreDetectorNeoForge.java",
      "PlayerEvent.PlayerLoggedInEvent"),
-    # A GAME-bus event on Forge 52 (EventBus 6): MinecraftForge.EVENT_BUS, not the mod bus.
-    ("forge/src/main/java/com/chillpavz/oredetectorreborn/forge/OreDetectorForge.java",
-     "MinecraftForge.EVENT_BUS.addListener(OreDetectorForge::onPlayerLoggedIn)"),
 ]
 for path, needle in WIRING:
     text = source(path)

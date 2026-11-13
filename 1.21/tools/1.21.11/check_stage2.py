@@ -105,8 +105,7 @@ if "creativeStacks(Item" not in _strip(items_src) or "item == CRUSHED_ORE" not i
     bad("ModItems.creativeStacks does not special-case CRUSHED_ORE")
 for _loader, _path in (
         ("fabric", "fabric/src/main/java/com/chillpavz/oredetectorreborn/fabric/OreDetectorFabric.java"),
-        ("neoforge", "neoforge/src/main/java/com/chillpavz/oredetectorreborn/neoforge/OreDetectorNeoForge.java"),
-        ("forge", "forge/src/main/java/com/chillpavz/oredetectorreborn/forge/OreDetectorForge.java")):
+        ("neoforge", "neoforge/src/main/java/com/chillpavz/oredetectorreborn/neoforge/OreDetectorNeoForge.java")):
     if "ModItems.creativeStacks(" not in _strip(io.open(_path, encoding="utf-8").read()):
         bad("%s builds its creative tab without ModItems.creativeStacks, so only a bare "
             "crushed ore would appear in it" % _loader)

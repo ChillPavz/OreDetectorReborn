@@ -177,31 +177,6 @@ WIRING = {
         ("neoforge/src/main/java/com/chillpavz/oredetectorreborn/neoforge/OreDetectorNeoForge.java",
          [("OreDetectorNeoForgeClient::onRenderLevel", "the render hook is never registered")]),
     ],
-    "forge": [
-        ("forge/src/main/java/com/chillpavz/oredetectorreborn/forge/OreDetectorForge.java",
-         [(".add(ScanHighlightPayload.TYPE,", "the highlight payload is never added to the channel"),
-          (".add(ScanVolumePayload.TYPE,", "the volume payload is never added to the channel"),
-          ("OreDetectorForgeClient.onHighlight(", "no handler reaches the client, so scan results are ignored"),
-          ("ModNetworking.setSender(", "no sender is installed, so every packet is dropped")]),
-        ("forge/src/main/java/com/chillpavz/oredetectorreborn/forge/client/OreDetectorForgeClient.java",
-         # Forge 52 is EventBus 6: game-bus events go on MinecraftForge.EVENT_BUS. The wrong bus
-         # registers without complaint and never fires.
-         [("MinecraftForge.EVENT_BUS.addListener(OreDetectorForgeClient::onClientTick)",
-           "the client tick hook is not on the game bus"),
-          ("MinecraftForge.EVENT_BUS.addListener(OreDetectorForgeClient::onRenderLevel)",
-           "the render hook is not on the game bus"),
-          # AFTER_LEVEL is fired from GameRenderer with GameRenderer's own pose, so the x-ray lands
-          # unrotated and off screen. AFTER_WEATHER, with the ambient model-view, is inside the
-          # level render where the model-view holds the camera rotation.
-          ("RenderLevelStageEvent.Stage.AFTER_WEATHER", "the x-ray is not hooked at AFTER_WEATHER"),
-          ("XRayRenderer.render(new Matrix4f(RenderSystem.getModelViewMatrix())",
-           "the x-ray is not handed the ambient model-view"),
-          ("ScanHighlight.tick(", "no client tick hook, so the highlight is never worked out"),
-          ("ScanHighlight.accept(", "no handler reaches ScanHighlight.accept"),
-          ("ScanHighlight.acceptVolume(", "no handler reaches ScanHighlight.acceptVolume"),
-          ("ScanHighlight.clearAll(", "the highlight and volume are never dropped when leaving a "
-                                     "world; clear() alone leaves the volume behind")]),
-    ],
 }
 for loader, files in WIRING.items():
     print("\n=== %s wiring ===" % loader)
@@ -214,10 +189,6 @@ for loader, files in WIRING.items():
                 bad("%s: %s (looked for %r)" % (path.split("/")[-1], reason, needle))
             else:
                 print("  %-46s %s" % (needle, "OK"))
-
-if "Stage.AFTER_LEVEL" in source(
-        "forge/src/main/java/com/chillpavz/oredetectorreborn/forge/client/OreDetectorForgeClient.java"):
-    bad("Forge draws at AFTER_LEVEL, which Forge 52 fires from GameRenderer with the wrong pose")
 
 # NeoForge's receiver is a lambda inside the payload registration, so check it separately.
 neo_main = source("neoforge/src/main/java/com/chillpavz/oredetectorreborn/neoforge/OreDetectorNeoForge.java")

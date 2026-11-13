@@ -147,22 +147,6 @@ WIRING = {
           ("ScanHighlight.clearAll(", "the highlight and volume are never dropped when leaving a "
                                      "world; clear() alone leaves the volume behind")]),
     ],
-    "forge": [
-        ("forge/src/main/java/com/chillpavz/oredetectorreborn/forge/OreDetectorForge.java",
-         [(".add(ScanHighlightPayload.TYPE,", "the highlight payload is never added to the channel"),
-          (".add(ScanVolumePayload.TYPE,", "the volume payload is never added to the channel"),
-          ("OreDetectorForgeClient.onHighlight(", "no handler reaches the client, so scan results are ignored"),
-          ("ModNetworking.setSender(", "no sender is installed, so every packet is dropped")]),
-        ("forge/src/main/java/com/chillpavz/oredetectorreborn/forge/client/OreDetectorForgeClient.java",
-         # The tick hook is a GAME-bus event: a static BUS, never getBus(modBus). The wrong bus
-         # registers without complaint and never fires.
-         [("TickEvent.ClientTickEvent.Post.BUS.addListener(", "the client tick hook is not on the game bus"),
-          ("ScanHighlight.tick(", "no client tick hook, so the highlight is never drawn"),
-          ("ScanHighlight.accept(", "no handler reaches ScanHighlight.accept"),
-          ("ScanHighlight.acceptVolume(", "no handler reaches ScanHighlight.acceptVolume"),
-          ("ScanHighlight.clearAll(", "the highlight and volume are never dropped when leaving a "
-                                     "world; clear() alone leaves the volume behind")]),
-    ],
 }
 for loader, files in WIRING.items():
     print("\n=== %s wiring ===" % loader)

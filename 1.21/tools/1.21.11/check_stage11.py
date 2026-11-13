@@ -77,20 +77,6 @@ elif "result != InteractionResult.PASS" not in neo_main:
 else:
     print("  NeoForge cancels only on a real grind: OK")
 
-# Forge (EventBus 7): a Predicate listener cancels by RETURNING true, so it must return true only on
-# a non-PASS result, and hand that result back through setCancellationResult.
-if "forge" in LOADERS:
-    forge_main = source("forge/src/main/java/com/chillpavz/oredetectorreborn/forge/OreDetectorForge.java")
-    _rc = re.search(r"boolean onRightClickBlock\(.*?\n    \}", forge_main, re.DOTALL)
-    if "PlayerInteractEvent.RightClickBlock.BUS.addListener(" not in forge_main or not _rc:
-        bad("Forge does not listen on RightClickBlock's game bus, so the grinder never opens")
-    elif ("result != InteractionResult.PASS" not in _rc.group(0)
-          or "setCancellationResult(result)" not in _rc.group(0)
-          or "return false;" not in _rc.group(0)):
-        bad("Forge's grind handler does not cancel only on a real grind (non-PASS result, "
-            "setCancellationResult, return false otherwise)")
-    else:
-        print("  Forge cancels only on a real grind: OK")
 
 # --- the sneak gate ---------------------------------------------------------------------------
 # Without it the handler swallows EVERY right-click on a grindstone whenever the player happens to
@@ -307,7 +293,7 @@ if re.search(r"^import net\.minecraft\.client\.", shader_src, re.M):
 goggles_src = source("common/src/main/java/com/chillpavz/oredetectorreborn/item/GogglesItem.java")
 if "ShaderCompat.shaderPackInUse()" not in goggles_src:
     bad("the goggles tooltip never mentions a shaderpack, so the highlight just looks broken")
-_CLASS = {"fabric": "Fabric", "neoforge": "NeoForge", "forge": "Forge"}
+_CLASS = {"fabric": "Fabric", "neoforge": "NeoForge"}
 for loader in LOADERS:
     path = ("%s/src/main/java/com/chillpavz/oredetectorreborn/%s/client/OreDetector%sClient.java"
             % (loader, loader, _CLASS[loader]))
@@ -444,7 +430,7 @@ for annot, count, field in re.findall(
     tooltip_counts[field] = int(count) if count else 1
 print()
 print("  config options: %s" % ", ".join(option_fields))
-# Each loader has its own config class (Forge uses the unofficial Cloth Config port). They must
+# Each loader has its own config class. They must
 # declare the same options with the same tooltip annotations, or one loader's screen differs.
 for loader in LOADERS:
     if loader == "fabric":
