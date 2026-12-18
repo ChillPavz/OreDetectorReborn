@@ -16,30 +16,17 @@
 package com.chillpavz.oredetectorreborn.neoforge.client;
 
 import com.chillpavz.oredetectorreborn.client.ClientClock;
-import com.chillpavz.oredetectorreborn.client.ResonanceChamberScreen;
 import com.chillpavz.oredetectorreborn.client.ScanHighlight;
 import com.chillpavz.oredetectorreborn.client.ShaderCompat;
 import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import com.chillpavz.oredetectorreborn.client.GrindScreen;
-import com.chillpavz.oredetectorreborn.registry.ModMenus;
 
 /**
- * Client-only setup: the Resonance Chamber's screen, and the scan highlight the goggles draw.
+ * Client-only setup: the scan highlight the goggles draw. The menu screens are in MenuScreenRegistration.
  */
 public final class OreDetectorNeoForgeClient {
 
     private OreDetectorNeoForgeClient() {
-    }
-
-    public static void onRegisterScreens(RegisterMenuScreensEvent event) {
-        event.register(ModMenus.RESONANCE_CHAMBER, ResonanceChamberScreen::new);
-        event.register(ModMenus.GRIND, GrindScreen::new);
-
-        // Iris leaves the filled box pipeline unmapped, so without this the highlight loses its
-        // fill the moment a shaderpack is on. Its own loader modules use this same API.
-        ShaderCompat.registerFilledBoxPipeline();
     }
 
     /**

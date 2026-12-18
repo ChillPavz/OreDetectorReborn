@@ -19,24 +19,22 @@ import com.chillpavz.oredetectorreborn.Constants;
 import com.chillpavz.oredetectorreborn.block.ResonanceChamberBlockEntity;
 import com.chillpavz.oredetectorreborn.menu.ResonanceChamberMenu;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
  * The Resonance Chamber's interface.
  *
  * <p>26.2 draws screens through the extract-then-render split, so the drawing goes in
- * {@code extractBackground} against a {@link GuiGraphicsExtractor}; there is no {@code GuiGraphics}
+ * {@code drawBackground} (called from {@link ModContainerScreen}'s {@code extractBackground}) against a {@link GuiGraphicsExtractor}; there is no {@code GuiGraphics}
  * and no {@code renderBg} any more. Layout and arithmetic are taken from vanilla's own
  * BrewingStandScreen, because the background is a recolour of vanilla's sheet and nothing moved.
  *
  * <p>The fuel gauge is our recoloured sprite. The progress arrow and the bubbles are still
  * vanilla's, drawn straight from the vanilla sprite paths, until recoloured ones exist.
  */
-public class ResonanceChamberScreen extends AbstractContainerScreen<ResonanceChamberMenu> {
+public class ResonanceChamberScreen extends ModContainerScreen<ResonanceChamberMenu> {
 
     private static final Identifier BACKGROUND = Identifier.fromNamespaceAndPath(
             Constants.MOD_ID, "textures/gui/container/resonance_chamber.png");
@@ -61,13 +59,13 @@ public class ResonanceChamberScreen extends AbstractContainerScreen<ResonanceCha
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTick) {
+    protected void drawBackground(GuiGraphicsExtractor extractor) {
         int x = (width - imageWidth) / 2;
         int y = (height - imageHeight) / 2;
         GuiBlit.blit(extractor, BACKGROUND, x, y, 0.0F, 0.0F,
                 imageWidth, imageHeight, 256, 256);
 
-        int fuel = Mth.clamp((18 * menu.fuel() + ResonanceChamberBlockEntity.FUEL_USES - 1)
+        int fuel = Math.clamp((18 * menu.fuel() + ResonanceChamberBlockEntity.FUEL_USES - 1)
                 / ResonanceChamberBlockEntity.FUEL_USES, 0, 18);
         if (fuel > 0) {
             GuiBlit.blitSprite(extractor, FUEL_LENGTH, 18, 4, 0, 0,

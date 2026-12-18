@@ -1,7 +1,7 @@
 # Ore Detector Reborn
 
 One ore detector, attuned to whatever you want to find, built around the Trial Chamber.
-For Minecraft **1.21 to 1.21.1**, **1.21.11** and **26.1 to 26.3**, on Fabric and NeoForge.
+For Minecraft **1.21 to 1.21.1**, **1.21.11**, **26.1 to 26.3** and **26.4**, on Fabric and NeoForge.
 
 Instead of carrying a separate detector for every ore, you brew an **Attunement Liquid** from that
 ore and pour it in. The detector finds what it is attuned to, and its range depends on how focused
@@ -76,6 +76,7 @@ Wider support for other ore mods is planned.
 
 | Minecraft | Fabric | NeoForge |
 |---|:---:|:---:|
+| 26.4 | yes | yes |
 | 26.1, 26.1.1, 26.1.2, 26.2, 26.3 | yes | yes |
 | 1.21.11 | yes | yes |
 | 1.21, 1.21.1 | yes | yes |
@@ -115,11 +116,13 @@ which part goes where).
 
 | Folder | JDK to run Gradle | Command |
 |---|---|---|
-| `26.x` | 25 | `./gradlew build` |
+| `26.x` | 25 | `./gradlew build` and `./gradlew build -Pmc=26.4` |
 | `1.21` | 24 | `./gradlew build -Pmc=1.21.1` and `./gradlew build -Pmc=1.21.11` |
 
 `26.x` builds one jar per loader for 26.1 to 26.3, compiled against 26.1.2; `-Pmc=26.2` and
 `-Pmc=26.3` compile the same source against those versions as a check, into jars named `-check`.
+`-Pmc=26.4` builds the 26.4 jar from the same tree: what differs lives in `src/26.4` and
+`src/26.1.x+26.2+26.3` inside each module.
 `1.21` builds both 1.21.x versions from one tree: what differs between them lives in `src/1.21.1`
 and `src/1.21.11` inside each module, and `versions/<version>.properties` holds every version
 number. Jars land in each loader's `build/libs`; ignore the `-sources` and `-javadoc` files.

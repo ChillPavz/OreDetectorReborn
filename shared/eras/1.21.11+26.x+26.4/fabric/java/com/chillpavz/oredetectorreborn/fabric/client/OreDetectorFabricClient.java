@@ -16,18 +16,14 @@
 package com.chillpavz.oredetectorreborn.fabric.client;
 
 import com.chillpavz.oredetectorreborn.client.ClientClock;
-import com.chillpavz.oredetectorreborn.client.ResonanceChamberScreen;
 import com.chillpavz.oredetectorreborn.client.ScanHighlight;
 import com.chillpavz.oredetectorreborn.client.ShaderCompat;
 import com.chillpavz.oredetectorreborn.network.ScanHighlightPayload;
 import com.chillpavz.oredetectorreborn.network.ScanVolumePayload;
-import com.chillpavz.oredetectorreborn.client.GrindScreen;
-import com.chillpavz.oredetectorreborn.registry.ModMenus;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.gui.screens.MenuScreens;
 
 /**
  * Client-only setup: the Resonance Chamber's screen, and the scan highlight the goggles draw.
@@ -36,8 +32,7 @@ public class OreDetectorFabricClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        MenuScreens.register(ModMenus.RESONANCE_CHAMBER, ResonanceChamberScreen::new);
-        MenuScreens.register(ModMenus.GRIND, GrindScreen::new);
+        MenuScreenRegistration.register();
 
         // Iris leaves the filled box pipeline unmapped, so without this the highlight loses its
         // fill the moment a shaderpack is on. Its own loader modules use this same API.

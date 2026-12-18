@@ -83,14 +83,14 @@ public class GrindMenu extends AbstractContainerMenu {
         super(ModMenus.GRIND, id);
         this.access = access;
 
-        addSlot(new Slot(input, SLOT_INPUT, INPUT_X, INPUT_Y) {
+        addSlot(new ModSlot(input, SLOT_INPUT, INPUT_X, INPUT_Y, SlotRole.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return OreGrinding.forInput(stack.getItem()) != null;
             }
         });
 
-        addSlot(new Slot(result, SLOT_RESULT, RESULT_X, RESULT_Y) {
+        addSlot(new ModSlot(result, SLOT_RESULT, RESULT_X, RESULT_Y, SlotRole.RESULT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;
@@ -109,11 +109,11 @@ public class GrindMenu extends AbstractContainerMenu {
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));
+                addSlot(new ModSlot(inventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18, SlotRole.INVENTORY));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inventory, col, 8 + col * 18, 142));
+            addSlot(new ModSlot(inventory, col, 8 + col * 18, 142, SlotRole.HOTBAR));
         }
     }
 

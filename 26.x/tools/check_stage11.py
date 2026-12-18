@@ -293,6 +293,12 @@ for loader in ("fabric", "neoforge"):
     path = ("%s/src/main/java/com/chillpavz/oredetectorreborn/%s/client/OreDetector%sClient.java"
             % (loader, loader, "Fabric" if loader == "fabric" else "NeoForge"))
     text = source(path)
+    # The NeoForge Iris registration rides with the menu screen registration, which each band
+    # has its own class for since 26.4 changed how menu screens register.
+    hook = ("%s/src/main/java/com/chillpavz/oredetectorreborn/%s/client/MenuScreenRegistration.java"
+            % (loader, loader))
+    if os.path.exists(hook):
+        text += source(hook)
     if "registerFilledBoxPipeline()" not in text:
         bad("%s never registers the filled box pipeline with Iris" % loader)
     if "ShaderCompat.refresh()" not in text:

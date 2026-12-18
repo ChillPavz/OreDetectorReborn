@@ -62,11 +62,11 @@ public class ResonanceChamberMenu extends AbstractContainerMenu {
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));
+                addSlot(new ModSlot(inventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18, SlotRole.INVENTORY));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inventory, col, 8 + col * 18, 142));
+            addSlot(new ModSlot(inventory, col, 8 + col * 18, 142, SlotRole.HOTBAR));
         }
 
         addDataSlots(data);
@@ -132,9 +132,9 @@ public class ResonanceChamberMenu extends AbstractContainerMenu {
         return result;
     }
 
-    private static class BottleSlot extends Slot {
+    private static class BottleSlot extends ModSlot {
         BottleSlot(Container container, int index, int x, int y) {
-            super(container, index, x, y);
+            super(container, index, x, y, SlotRole.RESULT);
         }
 
         @Override
@@ -148,9 +148,9 @@ public class ResonanceChamberMenu extends AbstractContainerMenu {
         }
     }
 
-    private static class IngredientSlot extends Slot {
+    private static class IngredientSlot extends ModSlot {
         IngredientSlot(Container container, int index, int x, int y) {
-            super(container, index, x, y);
+            super(container, index, x, y, SlotRole.INPUT);
         }
 
         @Override
@@ -159,9 +159,9 @@ public class ResonanceChamberMenu extends AbstractContainerMenu {
         }
     }
 
-    private static class FuelSlot extends Slot {
+    private static class FuelSlot extends ModSlot {
         FuelSlot(Container container, int index, int x, int y) {
-            super(container, index, x, y);
+            super(container, index, x, y, SlotRole.FUEL);
         }
 
         @Override

@@ -13,6 +13,19 @@ java {
     withJavadocJar()
 }
 
+// ERA SOURCE FOLDERS. What differs between the 26.x bands lives in src/<era>/java and
+// src/<era>/resources, where <era> names the -Pmc bands that share those bytes, joined by '+'
+// (26.1.x+26.2+26.3, 26.4). A folder that names another band is never compiled. As in 1.21/.
+ext.bandEraDirs = { File moduleDir ->
+    (new File(moduleDir, 'src').listFiles() ?: new File[0])
+            .findAll { it.isDirectory() && it.name != 'main' && (it.name.split('\\+') as List).contains(mc_band) }
+            .sort { it.name }
+}
+bandEraDirs(projectDir).each { era ->
+    sourceSets.main.java.srcDir(new File(era, 'java'))
+    sourceSets.main.resources.srcDir(new File(era, 'resources'))
+}
+
 tasks.withType(Jar).configureEach {
     // Ship the licence and the notice, which PolyForm Shield requires be passed on, alongside
     // the record of MIT material this mod still descends from.

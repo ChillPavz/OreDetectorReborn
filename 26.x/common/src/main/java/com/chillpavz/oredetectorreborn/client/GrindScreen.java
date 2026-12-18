@@ -18,7 +18,6 @@ package com.chillpavz.oredetectorreborn.client;
 import com.chillpavz.oredetectorreborn.Constants;
 import com.chillpavz.oredetectorreborn.menu.GrindMenu;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -32,10 +31,10 @@ import net.minecraft.world.entity.player.Inventory;
  * overridden. Vanilla's grindstone keeps its own screen, its own slots and its own title.
  *
  * <p>26.2 draws screens through the extract-then-render split, so the drawing goes in
- * {@code extractBackground} against a {@link GuiGraphicsExtractor}; there is no {@code GuiGraphics}
+ * {@code drawBackground} (called from {@link ModContainerScreen}'s {@code extractBackground}) against a {@link GuiGraphicsExtractor}; there is no {@code GuiGraphics}
  * and no {@code renderBg} any more.
  */
-public class GrindScreen extends AbstractContainerScreen<GrindMenu> {
+public class GrindScreen extends ModContainerScreen<GrindMenu> {
 
     private static final Identifier BACKGROUND = Identifier.fromNamespaceAndPath(
             Constants.MOD_ID, "textures/gui/container/grinder.png");
@@ -51,7 +50,7 @@ public class GrindScreen extends AbstractContainerScreen<GrindMenu> {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTick) {
+    protected void drawBackground(GuiGraphicsExtractor extractor) {
         int x = (width - imageWidth) / 2;
         int y = (height - imageHeight) / 2;
         GuiBlit.blit(extractor, BACKGROUND, x, y, 0.0F, 0.0F,

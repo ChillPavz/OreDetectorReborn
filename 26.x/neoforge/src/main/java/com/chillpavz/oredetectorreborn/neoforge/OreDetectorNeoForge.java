@@ -77,9 +77,8 @@ public class OreDetectorNeoForge {
             if (cloth) {
                 OreDetectorConfigScreen.register(container);
             }
-            // RegisterMenuScreensEvent is a MOD bus event, unlike RightClickItem above.
-            eventBus.addListener(
-                    com.chillpavz.oredetectorreborn.neoforge.client.OreDetectorNeoForgeClient::onRegisterScreens);
+            // The menu screens. How they register changed at 26.4, so each band has its own class.
+            com.chillpavz.oredetectorreborn.neoforge.client.MenuScreenRegistration.listen(eventBus);
             // ClientTickEvent is a GAME bus event, like RightClickItem above and unlike the two
             // registrations either side of it.
             NeoForge.EVENT_BUS.addListener(

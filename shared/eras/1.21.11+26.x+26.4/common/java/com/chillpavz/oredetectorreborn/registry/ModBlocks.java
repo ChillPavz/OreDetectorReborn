@@ -27,7 +27,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -40,11 +39,10 @@ public final class ModBlocks {
     public static final Map<Identifier, Item> BLOCK_ITEMS = new LinkedHashMap<>();
 
     public static final Block RESONANCE_CHAMBER = register("resonance_chamber",
-            BlockBehaviour.Properties.of()
+            BlockSounds.stone(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.STONE)
                     .strength(0.5F)
-                    .lightLevel(state -> 1)
-                    .sound(SoundType.STONE)
+                    .lightLevel(state -> 1))
                     .noOcclusion(),
             ResonanceChamberBlock::new);
 
