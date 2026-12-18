@@ -321,7 +321,7 @@ else:
 
 # The tab background's FORMAT changed between 1.21.4 and 1.21.6: up to there it is a full texture
 # path (<ns>:textures/gui/....png), after it an asset id (<ns>:gui/...). The wrong one draws the
-# magenta and black missing texture with no log line, as 1.21.1 shipped it before 4.0.0. Read from
+# magenta and black missing texture with no log line, as 1.21.1 shipped it before 3.1.0. Read from
 # every BUILT jar, since each band's root.json lives in its own era folder.
 def _root_background_check():
     import re as _re
