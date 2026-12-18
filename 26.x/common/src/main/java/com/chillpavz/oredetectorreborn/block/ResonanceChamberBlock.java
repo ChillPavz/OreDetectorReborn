@@ -32,6 +32,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * The Resonance Chamber: a brewing stand in shape and interaction, burning Breeze Powder to turn
@@ -77,6 +79,17 @@ public class ResonanceChamberBlock extends BaseEntityBlock {
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new ResonanceChamberBlockEntity(pos, state);
+    }
+
+    /**
+     * Hides nothing behind it. {@code noOcclusion()} already tells vanilla so, but the occlusion SHAPE
+     * still defaults to the outline, a full cube, and culling mods that build their own per-face shapes
+     * from it (More Culling) then hide the top face of the block underneath: the ground under the chamber
+     * goes see-through. The outline and the collision box are unchanged.
+     */
+    @Override
+    protected VoxelShape getOcclusionShape(BlockState state) {
+        return Shapes.empty();
     }
 
     @Override

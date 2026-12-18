@@ -36,7 +36,19 @@ for loader in LOADERS:
         if not callers:
             problems.append("fabric: no class puts RESONANCE_CHAMBER into BlockRenderLayerMap")
 
+# The occlusion shape: a full-cube default makes culling mods (More Culling) hide the ground under the
+# chamber. The chamber block or its per-band base must declare getOcclusionShape (method_9571 on Fabric).
+OCCLUSION = (b"getOcclusionShape", b"method_9571")
+for loader in LOADERS:
+    path = jar_path(loader, NS)
+    if not os.path.isfile(path):
+        continue
+    jar = zipfile.ZipFile(path)
+    owners = ["com/chillpavz/oredetectorreborn/block/%s.class" % c for c in ("ResonanceChamberBlock", "NonOccludingEntityBlock")]
+    if not any(n in jar.namelist() and any(m in jar.read(n) for m in OCCLUSION) for n in owners):
+        problems.append("%s: the chamber does not declare its occlusion shape" % loader)
+
 for p in problems:
     print("  FAIL: " + p)
-print("chamber render layer: " + ("FAILED" if problems else "cutout on every loader"))
+print("chamber render layer and occlusion: " + ("FAILED" if problems else "cutout and empty occlusion on every loader"))
 sys.exit(1 if problems else 0)

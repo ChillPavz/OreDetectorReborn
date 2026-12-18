@@ -22,7 +22,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -39,7 +38,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * <p>The three {@code has_bottle_N} properties are the same ones vanilla uses, because the
  * blockstate and models were generated from vanilla's and swap only the texture.
  */
-public class ResonanceChamberBlock extends BaseEntityBlock {
+public class ResonanceChamberBlock extends NonOccludingEntityBlock {
 
     public static final MapCodec<ResonanceChamberBlock> CODEC = simpleCodec(ResonanceChamberBlock::new);
     public static final BooleanProperty[] HAS_BOTTLE = new BooleanProperty[]{
