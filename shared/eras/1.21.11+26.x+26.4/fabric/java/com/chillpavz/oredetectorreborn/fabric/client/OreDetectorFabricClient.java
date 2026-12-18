@@ -33,6 +33,7 @@ public class OreDetectorFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         MenuScreenRegistration.register();
+        ChamberRenderLayer.declare();
 
         // Iris leaves the filled box pipeline unmapped, so without this the highlight loses its
         // fill the moment a shaderpack is on. Its own loader modules use this same API.

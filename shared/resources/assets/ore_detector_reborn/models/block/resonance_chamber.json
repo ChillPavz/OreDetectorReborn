@@ -1,4 +1,5 @@
 {
+  "render_type": "minecraft:cutout",
   "textures": {
     "particle": "ore_detector_reborn:block/resonance_chamber",
     "base": "ore_detector_reborn:block/resonance_chamber_base",

@@ -25,7 +25,7 @@ def main():
             if code:
                 failed.append(band + " build")
                 continue
-        for tool in sorted(glob.glob(os.path.join("tools", band, "check_*.py"))) + ["tools/check_loot_injection.py"]:
+        for tool in sorted(glob.glob(os.path.join("tools", band, "check_*.py"))) + ["tools/check_loot_injection.py", "tools/check_chamber_layer.py"]:
             result = subprocess.run([sys.executable, tool, "--mc", band], capture_output=True, text=True)
             last = (result.stdout.strip().splitlines() or ["(no output)"])[-1]
             print("%s %s: %s" % (band, os.path.basename(tool), last))

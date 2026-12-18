@@ -24,15 +24,18 @@ import com.chillpavz.oredetectorreborn.network.ScanHighlightPayload;
 import com.chillpavz.oredetectorreborn.network.ScanVolumePayload;
 import com.chillpavz.oredetectorreborn.client.GrindScreen;
 import com.chillpavz.oredetectorreborn.client.XRayRenderer;
+import com.chillpavz.oredetectorreborn.registry.ModBlocks;
 import com.chillpavz.oredetectorreborn.registry.ModItems;
 import com.chillpavz.oredetectorreborn.registry.ModMenus;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.object.builder.v1.client.model.FabricModelPredicateProviderRegistry;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.RenderType;
 
 /**
  * Client-only setup: the Resonance Chamber's screen, and the scan highlight the goggles draw.
@@ -43,6 +46,11 @@ public class OreDetectorFabricClient implements ClientModInitializer {
     public void onInitializeClient() {
         MenuScreens.register(ModMenus.RESONANCE_CHAMBER, ResonanceChamberScreen::new);
         MenuScreens.register(ModMenus.GRIND, GrindScreen::new);
+
+        // The chamber's stand is half transparent, and on 1.21.1 a block draws in the solid layer
+        // unless declared otherwise, painting those pixels opaque. Fabric ignores the model's
+        // render_type (NeoForge's key), so the layer is declared here.
+        BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.RESONANCE_CHAMBER, RenderType.cutout());
 
         // Per-ore textures: 1.21.1 has no item model definitions, so the models pick an override
         // by this predicate instead of selecting on the ore_type component.
