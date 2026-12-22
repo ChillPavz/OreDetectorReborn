@@ -166,7 +166,7 @@ def scan(name, tank, click, want_bar, want_held, extra='', reset=True):
 ctl('wait-ready', 60)
 ctl('select', 1)
 # Chat lines would lie over the detector's message in the screenshots.
-run('gamerule send_command_feedback false', 'tick rate 60', 'gamemode creative', 'fill -3 199 -3 3 199 3 stone', 'tp @s 0.5 202 0.5')
+run('difficulty peaceful', 'gamerule send_command_feedback false', 'tick rate 60', 'gamemode creative', 'fill -3 199 -3 3 199 3 stone', 'tp @s 0.5 202 0.5')
 ctl('wait', 30)
 run('fill -9 170 -9 9 200 9 stone', 'fill -1 180 -1 1 180 1 iron_ore', 'setblock 0 177 0 iron_ore',
     'setblock 0 176 0 iron_ore', 'setblock 2 190 0 iron_ore', 'setblock 1 200 1 deepslate_coal_ore',
