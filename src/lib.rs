@@ -2,8 +2,10 @@
 // Portions descend from Ore Detector by restonic4, MIT licensed. See NOTICE.
 //! Ore Detector Reborn for Horizon: right-click a surface with the detector and it counts the
 //! ores behind it that its tank holds liquid for. With the goggles on, those blocks show through the
-//! rock. The server does the scan and sends the client what to draw.
+//! rock. The tank is filled with liquid, brewed from dust that a grindstone makes. The server does the scan and sends the client what to draw.
+mod grinder;
 mod highlight;
+mod liquid;
 mod ores;
 mod scan;
 mod strain;
@@ -16,16 +18,20 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 use highlight::{Found, Highlight, Searched, Wearer};
 use mod_api::{
     ActiveEffect, ClientHost, ClientPlayerLoggingOutEvent, ClientTickPostEvent,
-    ComponentTypesEvent, EffectKey, EquipmentSlot, Hand, Hooks, Host, HostSide, InteractionResult,
-    ItemPart, ItemStack, LevelRef, LivingRef, PayloadId, PlayerRef, Registrar,
-    RegistrationContext, ServerHost, SoundSource, SubmitCustomGeometryEvent, Text, ToClient,
-    TooltipEvent, UseOnEvent,
+    ComponentTypesEvent, CreativeTabEdit, EditCreativeModeTabContentsEvent, EffectKey,
+    EquipmentSlot, Flow, Hand, Hooks, Host, HostSide, InteractionResult, ItemModelSelectPropertyEvent, ItemPart, ItemStack,
+    LevelRef, LivingEntityUseItemFinishEvent, LivingEntityUseItemStartEvent, LivingRef,
+    MenuClosedEvent, PayloadId, PlayerLoggedInEvent, PlayerRef, RegisterSelectItemModelPropertyEvent, Registrar, RegistrationContext,
+    RightClickBlockEvent, ServerHost, ServerTickEvent, SoundSource, SubmitCustomGeometryEvent,
+    Text, ToClient, TooltipEvent, UseOnEvent,
 };
+use liquid::{DUST, LIQUID, OreType};
 use scan::Pos;
 use strain::StrainComponent;
 use tank::OreTank;
 
 const DETECTOR: &str = "ore_detector_reborn:ore_detector";
+const TAB: &str = "ore_detector_reborn:ore_detector";
 const GOGGLES: &str = "ore_detector_reborn:goggles";
 /// The head's place among the inventory's slots.
 const HEAD_SLOT: u32 = 39;
@@ -63,6 +69,11 @@ impl Hooks for OreDetector {
         registrar.item_part(detector, Detector);
         let goggles = registrar.item_key(GOGGLES);
         registrar.item_part(goggles, Goggles);
+        let dust = registrar.item_key(DUST);
+        registrar.item_part(dust, liquid::Dust);
+        let bottle = registrar.item_key(LIQUID);
+        registrar.item_part(bottle, liquid::Liquid);
+        grinder::register(registrar);
         let haste = registrar.effect_key("minecraft:haste");
         let nausea = registrar.effect_key("minecraft:nausea");
 
@@ -83,6 +94,76 @@ impl Hooks for OreDetector {
     fn component_types(&self, _: &RegistrationContext, event: &mut ComponentTypesEvent<'_>) {
         event.types.push(OreTank::ID.into());
         event.types.push(StrainComponent::ID.into());
+        event.types.push(OreType::ID.into());
+    }
+
+    /// A dust and a bottle for each ore: the items alone carry none.
+    fn edit_creative_mode_tab_contents(
+        &self,
+        host: &dyn Host,
+        event: &mut EditCreativeModeTabContentsEvent<'_>,
+    ) {
+        if event.tab.to_string() != TAB {
+            return;
+        }
+        let dusts = ores::ORES.iter().filter(|ore| ore.input.is_some()).map(|ore| (DUST, ore.name));
+        let bottles = ores::ORES.iter().map(|ore| (LIQUID, ore.name));
+        let stacks = dusts.chain(bottles).filter_map(|(item, ore)| liquid::stack_of(host, item, ore, 1));
+        event.edits.extend(stacks.map(|stack| CreativeTabEdit::Append { stack }));
+    }
+
+    fn living_entity_use_item_start(
+        &self,
+        host: HostSide<'_>,
+        event: &mut LivingEntityUseItemStartEvent<'_>,
+    ) -> Flow {
+        liquid::start(host, event);
+        Flow::Continue
+    }
+
+    fn living_entity_use_item_finish(
+        &self,
+        host: HostSide<'_>,
+        event: &mut LivingEntityUseItemFinishEvent<'_>,
+    ) {
+        liquid::finish(host, event);
+    }
+
+    fn right_click_block(&self, host: HostSide<'_>, event: &mut RightClickBlockEvent<'_>) -> Flow {
+        grinder::right_click(host, event);
+        Flow::Continue
+    }
+
+    fn server_tick(&self, host: &mut dyn ServerHost, _: &mut ServerTickEvent<'_>) {
+        grinder::tick(host);
+    }
+
+    /// The item files pick a dust's or a bottle's texture by this: the game does not read a mod's
+    /// component there.
+    fn register_select_item_model_property(
+        &self,
+        _: &RegistrationContext,
+        event: &mut RegisterSelectItemModelPropertyEvent<'_>,
+    ) {
+        event.properties.push(OreType::ID.into());
+    }
+
+    fn item_model_select_property(
+        &self,
+        _: &dyn ClientHost,
+        event: &mut ItemModelSelectPropertyEvent<'_>,
+    ) {
+        if event.property == OreType::ID {
+            *event.value = event.stack.get(&OreType);
+        }
+    }
+
+    fn menu_closed(&self, host: &mut dyn ServerHost, event: &mut MenuClosedEvent) {
+        grinder::closed(host, event.uuid, event.window);
+    }
+
+    fn player_logged_in(&self, host: &mut dyn ServerHost, event: &mut PlayerLoggedInEvent<'_>) {
+        grinder::give_back(host, event.player);
     }
 
     fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
@@ -219,10 +300,9 @@ fn use_detector(
     LivingRef::new(player.entity()).hurt_and_break(host, EquipmentSlot::MainHand, 1);
 
     show_searched(host, player, event, types);
-    if report.total() > 0 {
-        use_goggles(host, player, level, event, types, &ores, &report);
-    }
-    say(host, player, words::report(&report));
+    let strained = report.total() > 0
+        && use_goggles(host, player, level, event, types, &ores, &report);
+    say(host, player, words::report(&report, strained));
     let sound = match report.found.is_empty() {
         true => "ore_detector_reborn:not_found",
         false => "ore_detector_reborn:found",
@@ -245,7 +325,7 @@ fn show_searched(host: &mut dyn ServerHost, player: PlayerRef, event: &UseOnEven
 }
 
 /// With the goggles on, a scan that found ore wears them, strains them, shows the ore and grants
-/// Haste. Strained goggles only wear.
+/// Haste. Strained goggles only wear: then this is true.
 fn use_goggles(
     host: &mut dyn ServerHost,
     player: PlayerRef,
@@ -254,22 +334,22 @@ fn use_goggles(
     types: usize,
     ores: &[(Pos, &'static str)],
     report: &scan::Report,
-) {
+) -> bool {
     if goggles_on(host, player).is_none() {
-        return;
+        return false;
     }
     let living = LivingRef::new(player.entity());
     // A point for each ore block reported. They may break here, and then show nothing.
     living.hurt_and_break(host, EquipmentSlot::Head, report.total() as i32);
     let (Some(tokens), Some(now)) = (TOKENS.get(), level.game_time(host)) else {
-        return;
+        return false;
     };
     let Some(mut goggles) = goggles_on(host, player) else {
-        return;
+        return false;
     };
     let strain = goggles.get(&StrainComponent).unwrap_or_default();
     if strain.blocked(now) {
-        return;
+        return true;
     }
 
     let eye = player.entity().eye_position(host).unwrap_or(event.pos.map(f64::from));
@@ -302,6 +382,7 @@ fn use_goggles(
         let haste = ActiveEffect::new(tokens.haste, HASTE_TICKS, amplifier, true, true, true);
         living.add_effect(host, &haste);
     }
+    false
 }
 
 fn say(host: &mut dyn ServerHost, player: PlayerRef, line: Text) {

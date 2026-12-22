@@ -54,3 +54,15 @@ material below remains available under MIT from its own author.
         LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
         OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
         SOFTWARE.
+
+
+2. Minecraft assets (Mojang Studios)
+------------------------------------
+
+    Several textures in this project are redrawn or recoloured from vanilla Minecraft
+    art, which is the usual practice for a mod and is not claimed as original work:
+
+      * The ore dust textures derive from redstone dust.
+
+    These remain the property of Mojang Studios and are used under the terms that
+    apply to Minecraft mods.

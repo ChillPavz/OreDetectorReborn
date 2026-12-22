@@ -32,6 +32,12 @@ fn ore_name(ore: &str) -> Text {
     Text::translate_with_fallback(key("ore", ore), plain, Vec::new())
 }
 
+/// The name of a stack that carries an ore: "Iron Dust".
+pub fn stack_name(item: &str, ore: &str, what: &str) -> Text {
+    let plain = format!("{} {what}", ore_name(ore).plain());
+    Text::translate_with_fallback(key("item", &format!("{item}.{ore}")), plain, Vec::new())
+}
+
 /// The parts with commas between them, which keep the plain colour.
 fn list(parts: impl Iterator<Item = Text>) -> Text {
     let mut all = Text::literal("");
@@ -48,21 +54,26 @@ pub fn no_liquid() -> Text {
     coloured(Text::translate(key("hud", "no_liquid"), Vec::new()), "gray")
 }
 
-pub fn report(report: &Report) -> Text {
+/// What the scan found, all in red when the goggles were too strained to show it.
+pub fn report(report: &Report, strained: bool) -> Text {
     if report.found.is_empty() {
         return coloured(Text::translate(key("hud", "none_multi"), Vec::new()), "gray");
     }
     let found = report.found.iter().map(|(ore, count)| {
         let entry = Text::literal(format!("{count} ")).append(ore_name(ore));
-        coloured(entry, ore_colour(ore))
+        if strained { entry } else { coloured(entry, ore_colour(ore)) }
     });
     let line = Text::translate(key("hud", "found_multi"), vec![list(found)]);
+    let line = if strained { coloured(line, "red") } else { line };
     if report.ran_dry.is_empty() {
         return line;
     }
-    let dry = report.ran_dry.iter().map(|ore| coloured(ore_name(ore), ore_colour(ore)));
+    let dry = report.ran_dry.iter().map(|ore| match strained {
+        true => ore_name(ore),
+        false => coloured(ore_name(ore), ore_colour(ore)),
+    });
     let dry = Text::translate(key("hud", "ran_dry"), vec![list(dry)]);
-    line.append(Text::literal(" ")).append(coloured(dry, "gray"))
+    line.append(Text::literal(" ")).append(if strained { dry } else { coloured(dry, "gray") })
 }
 
 pub fn goggles(strain: i32) -> Vec<Text> {
@@ -106,14 +117,29 @@ mod tests {
 
     #[test]
     fn a_report_names_each_ore_in_its_colour() {
-        let text = report(&Report { found: vec![("iron", 3), ("gold", 1)], ran_dry: vec!["gold"] });
+        let text = report(&Report { found: vec![("iron", 3), ("gold", 1)], ran_dry: vec!["gold"] }, false);
         let shown = format!("{text:?}");
         for part in ["found_multi", "3 ", "#D8D8D8", ", ", "#FCEE4B", "ran_dry"] {
             assert!(shown.contains(part), "{part} is missing: {shown}");
         }
-        let text = format!("{:?}", report(&Report { found: vec![("iron", 3)], ran_dry: vec![] }));
+        let text = format!("{:?}", report(&Report { found: vec![("iron", 3)], ran_dry: vec![] }, false));
         assert!(!text.contains("ran_dry"));
-        assert!(format!("{:?}", report(&Report::default())).contains("none_multi"));
+        assert!(format!("{:?}", report(&Report::default(), false)).contains("none_multi"));
+    }
+
+    #[test]
+    fn strained_goggles_turn_the_whole_line_red() {
+        let found = Report { found: vec![("iron", 3)], ran_dry: vec!["iron"] };
+        let line = report(&found, true);
+        assert_eq!(line.style.color.as_deref(), Some("red"));
+        let shown = format!("{line:?}");
+        assert_eq!(shown.matches("color: Some").count(), 1, "nothing overrides the red: {shown}");
+        assert!(shown.contains("ran_dry"));
+    }
+
+    #[test]
+    fn dust_and_liquid_are_named_after_their_ore() {
+        assert_eq!(stack_name("crushed_ore", "tin", "Dust").plain(), "Tin Dust");
     }
 
     #[test]

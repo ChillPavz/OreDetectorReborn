@@ -24,20 +24,30 @@ LANG = os.path.join(JAVA, '26.x', 'common', 'src', 'main', 'resources', SPACE, '
 
 FILES = [
     (ERA, 'items/ore_detector.json'),
+    (ERA, 'items/attunement_liquid.json'),
+    (ERA, 'items/crushed_ore.json'),
     (ERA, 'items/goggles.json'),
     (ERA, 'models/item/goggles.json'),
     (ERA, 'models/item/goggles_hidden.json'),
     (SHARED, 'textures/item/goggles.png'),
     (SHARED, 'models/item/ore_detector.json'),
     (SHARED, 'textures/item/ore_detector.png'),
+    (SHARED, 'textures/gui/container/grinder.png'),
     (SHARED, 'sounds.json'),
     (SHARED, 'sounds/found.ogg'),
     (SHARED, 'sounds/not_found.ogg'),
 ]
 
+# The dust and the bottle of each ore, those of other mods' ores included: the item files name them.
+for folder in ('models/item', 'textures/item'):
+    names = os.listdir(os.path.join(SHARED, *folder.split('/')))
+    FILES += [(SHARED, folder + '/' + name) for name in sorted(names)
+              if name.rsplit('.', 1)[0].endswith(('_dust', '_resonance')) and 'tome' not in name]
+
 # The texts this edition uses so far: whole groups, then single keys.
-TEXT_GROUPS = ('ore.', 'sounds.')
+TEXT_GROUPS = ('ore.', 'sounds.', 'item.ore_detector_reborn.crushed_ore', 'item.ore_detector_reborn.attunement_liquid')
 TEXTS = {
+    'container.ore_detector_reborn.grind',
     'item.ore_detector_reborn.goggles',
     'item.ore_detector_reborn.ore_detector',
     'itemGroup.ore_detector_reborn.ore_detector',
@@ -77,10 +87,22 @@ def language():
     return (json.dumps(texts, ensure_ascii=False, indent=2) + '\n').encode()
 
 
+def by_own_property(data):
+    """An item file that picks its model by the ore component, by the mod's own property instead."""
+    item = json.loads(data)
+    model = item['model']
+    if model.get('property') != 'minecraft:component':
+        raise SystemExit('the Java item files no longer pick their models by component')
+    model['property'] = model.pop('component')
+    return (json.dumps(item, indent=2) + '\n').encode()
+
+
 def sync():
     for folder, name in FILES:
         with open(os.path.join(folder, *name.split('/')), 'rb') as f:
             data = f.read()
+        if name in ('items/attunement_liquid.json', 'items/crushed_ore.json'):
+            data = by_own_property(data)
         # Git may check text out with either line ending; keep one.
         write(name, data.replace(b'\r\n', b'\n') if name.endswith('.json') else data)
     write('lang/en_us.json', language())

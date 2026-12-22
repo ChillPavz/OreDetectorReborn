@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 use mod_api::{Component, Compound, Tag};
 
 pub const CAPACITY: u32 = 500;
+/// The most different ores one tank holds.
+const MAX_TYPES: usize = 5;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Tank(BTreeMap<String, u32>);
@@ -26,6 +28,21 @@ impl Tank {
 
     pub fn amount(&self, ore: &str) -> u32 {
         self.0.get(ore).copied().unwrap_or(0)
+    }
+
+    /// How much of a bottle of `bottle` millibuckets would go in: none when the tank is full, or
+    /// the ore would be one too many.
+    pub fn accepts(&self, ore: &str, bottle: u32) -> u32 {
+        if self.amount(ore) == 0 && self.types() >= MAX_TYPES {
+            return 0;
+        }
+        bottle.min(CAPACITY.saturating_sub(self.total()))
+    }
+
+    pub fn pour(&mut self, ore: &str, amount: u32) {
+        if amount > 0 {
+            *self.0.entry(ore.into()).or_default() += amount;
+        }
     }
 
     /// Spend up to `amount`; an ore with nothing left leaves the tank.
@@ -104,6 +121,16 @@ mod tests {
         assert_eq!((t.types(), t.total(), t.amount("coal")), (1, 2, 0));
         t.drain("iron", 9);
         assert!(t.is_empty());
+    }
+
+    #[test]
+    fn a_bottle_fills_what_room_there_is() {
+        let mut t = tank(&[("iron", 490)]);
+        assert_eq!((t.accepts("iron", 45), t.accepts("coal", 165)), (10, 10));
+        t.pour("coal", 10);
+        assert_eq!((t.accepts("iron", 45), t.total()), (0, 500));
+        let five = tank(&[("a", 1), ("b", 1), ("c", 1), ("d", 1), ("e", 1)]);
+        assert_eq!((five.accepts("f", 45), five.accepts("e", 45)), (0, 45));
     }
 
     #[test]
