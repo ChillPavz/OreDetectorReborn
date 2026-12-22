@@ -2,6 +2,7 @@
   "template": "minecraft:stick",
   "max_stack_size": 1,
   "components": {
+    "minecraft:repairable": { "items": "ore_detector_reborn:breeze_shard" },
     "minecraft:max_damage": 1000,
     "minecraft:damage": 0
   }

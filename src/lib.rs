@@ -3,9 +3,12 @@
 //! Ore Detector Reborn for Horizon: right-click a surface with the detector and it counts the
 //! ores behind it that its tank holds liquid for. With the goggles on, those blocks show through the
 //! rock. The tank is filled with liquid, brewed from dust that a grindstone makes. The server does the scan and sends the client what to draw.
+mod cauldron;
+mod chamber;
 mod grinder;
 mod highlight;
 mod liquid;
+mod loot;
 mod ores;
 mod scan;
 mod strain;
@@ -17,13 +20,13 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use highlight::{Found, Highlight, Searched, Wearer};
 use mod_api::{
-    ActiveEffect, ClientHost, ClientPlayerLoggingOutEvent, ClientTickPostEvent,
-    ComponentTypesEvent, CreativeTabEdit, EditCreativeModeTabContentsEvent, EffectKey,
+    ActiveEffect, AnvilUpdateEvent, ClientHost, Component, ClientPlayerLoggingOutEvent, ClientTickPostEvent,
+    ComponentTypesEvent, CreativeTabEdit, DataLoadContext, EditCreativeModeTabContentsEvent, EffectKey,
     EquipmentSlot, Flow, Hand, Hooks, Host, HostSide, InteractionResult, ItemModelSelectPropertyEvent, ItemPart, ItemStack,
     LevelRef, LivingEntityUseItemFinishEvent, LivingEntityUseItemStartEvent, LivingRef,
-    MenuClosedEvent, PayloadId, PlayerLoggedInEvent, PlayerRef, RegisterSelectItemModelPropertyEvent, Registrar, RegistrationContext,
+    LootTableLoadEvent, MenuClosedEvent, PayloadId, PlayerLoggedInEvent, PlayerRef, RegisterSelectItemModelPropertyEvent, Registrar, RegistrationContext,
     RightClickBlockEvent, ServerHost, ServerTickEvent, SoundSource, SubmitCustomGeometryEvent,
-    Text, ToClient, TooltipEvent, UseOnEvent,
+    Tag, Text, ToClient, TooltipEvent, UseAnimation, UseAnimationEvent, UseDurationEvent, UseOnEvent,
 };
 use liquid::{DUST, LIQUID, OreType};
 use scan::Pos;
@@ -74,6 +77,8 @@ impl Hooks for OreDetector {
         let bottle = registrar.item_key(LIQUID);
         registrar.item_part(bottle, liquid::Liquid);
         grinder::register(registrar);
+        chamber::register(registrar);
+        cauldron::register(registrar);
         let haste = registrar.effect_key("minecraft:haste");
         let nausea = registrar.effect_key("minecraft:nausea");
 
@@ -117,7 +122,10 @@ impl Hooks for OreDetector {
         host: HostSide<'_>,
         event: &mut LivingEntityUseItemStartEvent<'_>,
     ) -> Flow {
-        liquid::start(host, event);
+        match event.stack.item().id(read(&host)).as_str() {
+            DETECTOR => cauldron::start(host, event),
+            _ => liquid::start(host, event),
+        }
         Flow::Continue
     }
 
@@ -126,7 +134,24 @@ impl Hooks for OreDetector {
         host: HostSide<'_>,
         event: &mut LivingEntityUseItemFinishEvent<'_>,
     ) {
-        liquid::finish(host, event);
+        match event.stack.item().id(read(&host)).as_str() {
+            DETECTOR => cauldron::finish(host, event),
+            _ => liquid::finish(host, event),
+        }
+    }
+
+    /// The detector and the goggles live on repairs, so an anvil never charges more for the next one.
+    fn anvil_update(&self, host: HostSide<'_>, event: &mut AnvilUpdateEvent<'_>) -> Flow {
+        if let Some(output) = &mut event.update.output
+            && [DETECTOR, GOGGLES].contains(&output.item().id(read(&host)).as_str())
+        {
+            output.remove(&RepairCost);
+        }
+        Flow::Continue
+    }
+
+    fn loot_table_load(&self, _: &dyn DataLoadContext, event: &mut LootTableLoadEvent<'_>) {
+        loot::load(event);
     }
 
     fn right_click_block(&self, host: HostSide<'_>, event: &mut RightClickBlockEvent<'_>) -> Flow {
@@ -201,6 +226,32 @@ impl Hooks for OreDetector {
     }
 }
 
+fn read<'a>(host: &'a HostSide<'_>) -> &'a dyn Host {
+    match host {
+        HostSide::Server(host) => &**host,
+        HostSide::Client(host) => &**host,
+    }
+}
+
+/// The anvil's surcharge for repeated work.
+struct RepairCost;
+
+impl Component for RepairCost {
+    type Value = Tag;
+
+    fn id(&self) -> &str {
+        "minecraft:repair_cost"
+    }
+
+    fn decode(&self, value: &Tag) -> Option<Tag> {
+        Some(value.clone())
+    }
+
+    fn encode(&self, value: Tag) -> Tag {
+        value
+    }
+}
+
 struct Detector;
 
 #[mod_api::horizon_mod]
@@ -224,6 +275,17 @@ impl ItemPart for Detector {
                 Some(InteractionResult::Success)
             }
         }
+    }
+
+    /// Answered from the tank alone. `cauldron::start` refuses without a cauldron.
+    fn use_duration(&self, _: &dyn Host, event: &mut UseDurationEvent<'_>) {
+        if let Some((_, amount)) = event.stack.get(&OreTank).unwrap_or_default().smallest() {
+            event.duration = liquid::flow_ticks(amount);
+        }
+    }
+
+    fn use_animation(&self, _: &dyn Host, event: &mut UseAnimationEvent<'_>) {
+        *event.animation = UseAnimation::Bow;
     }
 
     fn tooltip(&self, _: &dyn ClientHost, event: &mut TooltipEvent<'_>) {

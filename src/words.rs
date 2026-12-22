@@ -88,6 +88,11 @@ pub fn goggles(strain: i32) -> Vec<Text> {
     vec![about, state]
 }
 
+pub fn full_bucket() -> Vec<Text> {
+    let line = |name, colour: &str| coloured(Text::translate(key("tooltip", name), Vec::new()), colour);
+    vec![line("nullified", "gray"), line("nullified_dispose", "dark_gray")]
+}
+
 pub fn tooltip(tank: &Tank) -> Vec<Text> {
     let number = |n: String| Text::literal(n);
     if tank.is_empty() {

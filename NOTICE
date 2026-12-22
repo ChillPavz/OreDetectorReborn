@@ -63,6 +63,12 @@ material below remains available under MIT from its own author.
     art, which is the usual practice for a mod and is not claimed as original work:
 
       * The ore dust textures derive from redstone dust.
+      * Breeze Shard, Breeze Crystals and Breeze Powder derive from prismarine and
+        blaze powder.
+      * The Resonance Chamber's block, item and interface textures are recolours of the
+        brewing stand.
+      * The models of the Resonance Chamber and the Resonance Cauldron derive from the
+        brewing stand's and the cauldron's.
 
     These remain the property of Mojang Studios and are used under the terms that
     apply to Minecraft mods.

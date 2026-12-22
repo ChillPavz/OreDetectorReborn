@@ -55,6 +55,12 @@ impl Tank {
         }
     }
 
+    /// The charge that is drained first: the least liquid, then by name.
+    pub fn smallest(&self) -> Option<(&str, u32)> {
+        let least = self.0.iter().min_by_key(|(_, amount)| **amount)?;
+        Some((least.0, *least.1))
+    }
+
     /// Most liquid first, then by name.
     pub fn sorted(&self) -> Vec<(&str, u32)> {
         let mut rows: Vec<_> = self.0.iter().map(|(ore, mb)| (ore.as_str(), *mb)).collect();
@@ -137,6 +143,7 @@ mod tests {
     fn sorts_by_amount_then_name() {
         let t = tank(&[("iron", 5), ("coal", 5), ("gold", 9)]);
         assert_eq!(t.sorted(), [("gold", 9), ("coal", 5), ("iron", 5)]);
+        assert_eq!((t.smallest(), tank(&[]).smallest()), (Some(("coal", 5)), None));
     }
 
     #[test]

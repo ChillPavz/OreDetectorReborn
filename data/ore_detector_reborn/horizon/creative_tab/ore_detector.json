@@ -1,5 +1,13 @@
 {
   "title": "itemGroup.ore_detector_reborn.ore_detector",
   "icon": "ore_detector_reborn:ore_detector",
-  "items": ["ore_detector_reborn:ore_detector", "ore_detector_reborn:goggles"]
+  "items": [
+    "ore_detector_reborn:ore_detector",
+    "ore_detector_reborn:goggles",
+    "ore_detector_reborn:resonance_chamber",
+    "ore_detector_reborn:breeze_shard",
+    "ore_detector_reborn:breeze_crystals",
+    "ore_detector_reborn:breeze_powder",
+    "ore_detector_reborn:nullified_bucket"
+  ]
 }

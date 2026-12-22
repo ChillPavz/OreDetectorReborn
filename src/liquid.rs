@@ -49,8 +49,8 @@ pub fn stack_of(host: &dyn Host, item: &str, ore: &str, count: u32) -> Option<It
     Some(stack)
 }
 
-/// How long moving this much liquid takes. The smallest bottles still take a moment.
-fn flow_ticks(millibuckets: u32) -> i32 {
+/// How long moving this much liquid takes, in or out. The smallest bottles still take a moment.
+pub fn flow_ticks(millibuckets: u32) -> i32 {
     const LEAST: u32 = 6;
     const FULL_BOTTLE: u32 = 32;
     (LEAST + millibuckets * (FULL_BOTTLE - LEAST) / 165) as i32

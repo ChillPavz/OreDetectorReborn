@@ -1,10 +1,12 @@
 """Play the detector's rules in a running game and compare what it says with ores placed by hand.
 
 Start the game first, with a control socket, then:
-    py -3 tools/test_game.py <horizon-ctl> <socket> [floor|rest|goggles|drawing|liquid|textures|grinder]
+    py -3 tools/test_game.py <horizon-ctl> <socket> [part ...]
 
 `floor` scans down in survival, `rest` is every other scan, `goggles` their rules, `drawing` counts
-coloured pixels in screenshots (needs Pillow and a 1280x720 window), `liquid` pours, `grinder` grinds. All when none is named.
+coloured pixels in screenshots (needs Pillow and a 1280x720 window), `liquid` pours, `grinder` grinds, `chamber` brews,
+`cauldron` drains, `anvil` repairs, `data` rolls loot and reads recipes. All when none is named. Parts can run
+at the same time in clients of their own.
 """
 import json
 import os
@@ -14,7 +16,7 @@ import sys
 import tempfile
 
 CTL, SOCKET = sys.argv[1:3]
-PARTS = sys.argv[3:] or ['floor', 'rest', 'goggles', 'drawing', 'liquid', 'textures', 'grinder']
+PARTS = sys.argv[3:] or ['floor', 'rest', 'goggles', 'drawing', 'liquid', 'textures', 'grinder', 'chamber', 'cauldron', 'anvil', 'data']
 DETECTOR = 'ore_detector_reborn:ore_detector'
 GOGGLES = 'ore_detector_reborn:goggles'
 TANK = 'ore_detector_reborn:ore_tank'
@@ -344,6 +346,219 @@ if 'grinder' in PARTS:
     check('grinder: a full inventory stops it', (slots(), carried()[0]['crushed_ore/coal']), ([('coal', 4), ('crushed_ore', 4)], 61))
     ctl('close')
     run('clear @s', 'kill @e[type=item]', 'setblock 2 201 0 air')
+
+BLOCK = (2, 201, 0)
+AT = '2 201 0'
+CHAMBER = 'ore_detector_reborn:resonance_chamber'
+LIQUID_ITEM = 'ore_detector_reborn:attunement_liquid'
+WATER = 'potion[potion_contents={potion:"minecraft:water"}]'
+IRON = 'ore_detector_reborn:crushed_ore[ore_detector_reborn:ore_type="iron"]'
+
+
+def world_wait(ticks):
+    """Let this many world ticks pass, fast: `wait` counts twenty a second at any tick rate."""
+    run('tick rate 100')
+    ctl('wait', ticks // 5)
+    run('tick rate 20')
+
+
+def container(*pos):
+    """The slots of a block as (item or item/ore, count). `container` leaves components out."""
+    pos = pos or BLOCK
+    run('gamerule send_command_feedback true', 'data get block %d %d %d' % pos)
+    ctl('wait', 3)
+    text = next(line for line in ctl('messages', 3)['chat'] if 'block data' in line)
+    run('gamerule send_command_feedback false')
+    ores = {}
+    for part in re.split(r'(?=\{components)', text):
+        ore, slot = re.search(r'ore_type\W+(\w+)', part), re.search(r'Slot: (\d+)b', part)
+        if ore and slot:
+            ores[int(slot.group(1))] = '/' + ore.group(1)
+    slots = ctl('container', *pos)['slots']
+    return [stack and (stack['item'].split(':')[1] + ores.get(n, ''), stack['count']) for n, stack in enumerate(slots)]
+
+
+def state_of(*pos):
+    return ctl('block', *(pos or BLOCK))['state'].split(':')[1]
+
+
+def drops():
+    """Pick up what lies around, as {item: count}."""
+    run('tp @e[type=item,distance=..8] @s')
+    ctl('wait', 50)
+    return carried()[0]
+
+
+def chamber(items, merge=''):
+    """A new chamber with these in its slots, and the player's hands empty."""
+    run('clear @s', 'setblock %s air' % AT, 'kill @e[type=item]', 'setblock %s %s' % (AT, CHAMBER))
+    ctl('wait', 3)
+    if merge:
+        run('data merge block %s %s' % (AT, merge))
+    run(*['item replace block %s container.%d with %s' % (AT, slot, item) for slot, item in items.items()])
+    ctl('wait', 3)
+
+
+if 'chamber' in PARTS:
+    run('gamemode survival', 'tp @s 0.5 201 0.5', 'tick rate 20')
+    chamber({})
+    run('give @s ore_detector_reborn:breeze_powder 2', 'give @s ' + IRON + ' 4', *['give @s ' + WATER] * 2, 'give @s stick')
+    ctl('wait', 5)
+    ctl('interact', *BLOCK, 'west')
+    ctl('wait', 5)
+    for slot in range(5):
+        ctl('click-slot', slot, 'shift')
+    ctl('wait', 5)
+    check('chamber: shift-clicks go where they belong', container(),
+          [('potion', 1), ('potion', 1), None, ('crushed_ore/iron', 4), ('breeze_powder', 1)])
+    check('chamber: a stick stays out', carried()[0], {'stick': 1})
+    check('chamber: its stand shows the bottles', state_of(), 'resonance_chamber[has_bottle_0=true,has_bottle_1=true,has_bottle_2=false]')
+    world_wait(300)
+    check('chamber: a batch takes its time', container()[0], ('potion', 1))
+    world_wait(150)
+    liquid = ('attunement_liquid/iron', 1)
+    check('chamber: a batch', container(), [liquid, liquid, None, ('crushed_ore/iron', 3), ('breeze_powder', 1)])
+    ctl('click-slot', 300, 'shift')
+    ctl('wait', 5)
+    check('chamber: a finished bottle goes out', (container()[0], carried()[0].get('attunement_liquid/iron')), (None, 1))
+    place = next(s['slot'] for s in ctl('screen')['slots'] if s['slot'] < 36 and (s.get('item') or '') == LIQUID_ITEM)
+    ctl('click-slot', place, 'shift')
+    ctl('wait', 5)
+    check('chamber: and not back in', container()[0], None)
+    ctl('close')
+
+    chamber({0: WATER, 3: 'redstone 2'}, '{Fuel:1}')
+    world_wait(450)
+    check('chamber: redstone, on the last of the fuel', container(), [('attunement_liquid/redstone', 1), None, None, ('redstone', 1), None])
+    chamber({0: WATER, 3: IRON, 4: 'ore_detector_reborn:breeze_powder'})
+    world_wait(200)
+    run('item replace block %s container.3 with redstone' % AT)
+    world_wait(250)
+    check('chamber: another ore starts again', container()[0], ('potion', 1))
+    world_wait(200)
+    check('chamber: and ends as that ore', container()[0], ('attunement_liquid/redstone', 1))
+    chamber({0: 'glass_bottle', 1: 'potion[potion_contents={potion:"minecraft:healing"}]', 3: IRON, 4: 'ore_detector_reborn:breeze_powder'})
+    world_wait(450)
+    check('chamber: only water brews', container()[:2], [('glass_bottle', 1), ('potion', 1)])
+
+    # A hopper on top may put in what belongs in a slot; one below takes everything, as in Java.
+    chamber({})
+    run('setblock 2 202 0 hopper', 'item replace block 2 202 0 container.0 with ore_detector_reborn:breeze_powder',
+        'item replace block 2 202 0 container.1 with stick', 'item replace block 2 202 0 container.2 with ' + WATER)
+    ctl('wait', 40)
+    check('chamber: a hopper fills it', (container(), container(2, 202, 0)[1]), ([('potion', 1), None, None, None, None], ('stick', 1)))
+    run('setblock 2 202 0 air', 'clear @s', 'kill @e[type=item]')
+    chamber({0: WATER, 3: IRON + ' 2'})
+    ctl('break', *BLOCK)
+    check('chamber: broken, everything drops', drops(), {'potion': 1, 'crushed_ore/iron': 2, 'resonance_chamber': 1})
+    run('setblock %s air' % AT, 'clear @s')
+
+
+def drain(name, tank, want_tank, want_state, hold=1.2, block=None):
+    if block:
+        run('setblock %s air' % AT, 'setblock %s %s' % (AT, block))
+    run('clear @s', 'item replace entity @s weapon.mainhand with %s[%s={%s}]' % (DETECTOR, TANK, tank))
+    ctl('look-at', 2.5, 201.6, 0.5)
+    ctl('wait', 5)
+    ctl('use-item', '--hold', hold)
+    ctl('wait', 5)
+    check('cauldron: ' + name, (held()[1], state_of()), (want_tank, want_state))
+
+
+def use_on_block(item, sight=(2.5, 201.6, 0.5)):
+    run('clear @s', 'item replace entity @s weapon.mainhand with ' + item)
+    ctl('look-at', *sight)
+    ctl('wait', 5)
+    ctl('use-item')
+    ctl('wait', 6)
+    return carried()[0]
+
+
+if 'cauldron' in PARTS:
+    run('gamemode survival', 'tp @s 0.5 201 0.5', 'tick rate 20', 'fill 1 201 0 3 203 0 air')
+    ours = 'nullified_cauldron[level=%d]'
+    drain('the smallest charge goes first', 'coal:100,iron:45', 'coal:100', ours % 1, 0.8, 'cauldron')
+    drain('a second ore joins it', 'coal:210', '', ours % 2, 2.4)
+    drain('let go too soon', 'coal:300', 'coal:300', ours % 2, 0.4)
+    drain('not into a full one', 'iron:5', 'iron:5', ours % 4, 0.8, 'ore_detector_reborn:nullified_cauldron[level=4]')
+    drain('exactly full', 'iron:250', '', ours % 4, 3, 'ore_detector_reborn:nullified_cauldron[level=3]')
+    drain('one more is refused', 'iron:1', 'iron:1', ours % 4, 0.8)
+    drain('not into water', 'iron:5', 'iron:5', 'water_cauldron[level=1]', 0.8, 'water_cauldron[level=1]')
+    drain('not onto stone', 'iron:5', 'iron:5', 'stone', 0.8, 'stone')
+    run('setblock %s ore_detector_reborn:nullified_cauldron[level=2]' % AT)
+    check('cauldron: water is poured beside it, not in', (use_on_block('water_bucket'), state_of()), ({'bucket': 1}, ours % 2))
+    run('fill 1 201 -1 1 201 1 air')
+    check('cauldron: a bucket empties it', (use_on_block('bucket 3'), state_of()), ({'bucket': 2, 'nullified_bucket': 1}, 'cauldron'))
+    run('setblock %s ore_detector_reborn:nullified_cauldron[level=4]' % AT)
+    run('clear @s', 'item replace entity @s weapon.mainhand with iron_pickaxe')
+    ctl('break', *BLOCK)
+    got = drops()
+    check('cauldron: broken, it drops a cauldron', got, {'cauldron': 1, 'iron_pickaxe': 1})
+    full = 'ore_detector_reborn:nullified_bucket'
+    run('fill 1 201 -1 3 201 1 glass', 'setblock %s water' % AT)
+    down = (2.5, 201.9, 0.5)
+    run('tp @s 0.5 202 0.5', 'setblock 0 201 0 stone')
+    ctl('wait', 10)
+    check('cauldron: the bucket empties into water', (use_on_block(full, down), state_of()), ({'bucket': 1}, 'water[level=0]'))
+    run('setblock %s lava' % AT)
+    check('cauldron: and into lava', use_on_block(full, down), {'bucket': 1})
+    run('setblock %s stone' % AT)
+    check('cauldron: but not onto stone', use_on_block(full, down), {'nullified_bucket': 1})
+    run('fill -1 201 -1 3 203 1 air', 'clear @s')
+
+if 'anvil' in PARTS:
+    run('gamemode survival', 'tp @s 0.5 201 0.5', 'setblock %s anvil' % AT)
+    for name, top in (('ore_detector', 1000), ('goggles', 500)):
+        run('clear @s', 'xp set @s 30 levels',
+            'item replace entity @s hotbar.0 with ore_detector_reborn:%s[minecraft:damage=%d,minecraft:repair_cost=31]' % (name, top - 10),
+            'item replace entity @s hotbar.1 with ore_detector_reborn:breeze_shard 5')
+        ctl('wait', 5)
+        ctl('interact', *BLOCK, 'west')
+        ctl('wait', 5)
+        ctl('click-slot', 0, 'shift')
+        ctl('click-slot', 1, 'shift')
+        ctl('wait', 5)
+        stacks = [s for s in ctl('menu')['slots'] if s.get('stack') and s['stack']['item'].endswith(name)]
+        out = [(s['stack']['damage'], s['stack']['repair_cost']) for s in stacks if s['stack']['damage'] != top - 10]
+        check('anvil: four shards repair the %s, and the next repair costs no more' % name, out, [(0, 0)])
+        ctl('close')
+    run('setblock %s air' % AT, 'clear @s')
+
+if 'data' in PARTS:
+    run('gamemode survival', 'tp @s 0.5 201 0.5', 'advancement revoke @s everything', 'recipe take @s *')
+    for item, table, low, high in (('breeze_shard', 'chests/trial_chambers/supply', 100, 180), ('breeze_shard', 'pots/trial_chambers/corridor', 30, 90),
+                                   ('breeze_crystals', 'chests/trial_chambers/reward', 10, 43), ('breeze_crystals', 'chests/trial_chambers/reward_ominous', 0, 0)):
+        run('clear @s')
+        total = 0
+        for _ in range(10):
+            run(*['loot give @s loot minecraft:' + table] * 10)
+            ctl('wait', 2)
+            total += carried()[0].get(item, 0)
+            run('clear @s', 'kill @e[type=item]')
+        print('     %s: %d %s in 100' % (table, total, item))
+        check('data: %s in %s' % (item, table), low <= total <= high, True)
+    run('gamerule send_command_feedback true')
+    for recipe, known in (('minecraft:wind_charge', False), *[('ore_detector_reborn:' + name, True) for name in
+                          ('wind_charge', 'breeze_powder', 'goggles', 'ore_detector', 'resonance_chamber')]):
+        run('recipe take @s *', 'recipe give @s ' + recipe)
+        ctl('wait', 3)
+        check('data: recipe ' + recipe, 'Unknown recipe' not in ctl('messages', 1)['chat'][0], known)
+    run('gamerule send_command_feedback false', 'clear @s', 'advancement revoke @s everything',
+        'give @s minecraft:gunpowder', 'give @s ore_detector_reborn:breeze_powder', 'give @s clay_ball')
+    ctl('open-inventory')
+    ctl('wait', 5)
+    for slot in range(3):
+        ctl('click-slot', slot)
+        ctl('click-slot', 100 + slot)
+    ctl('wait', 5)
+    ctl('click-slot', 200, 'shift')
+    ctl('wait', 5)
+    check('data: three wind charges are crafted', carried()[0], {'wind_charge': 3})
+    ctl('close')
+    run('gamerule send_command_feedback true', 'advancement grant @s only ore_detector_reborn:breeze_powder')
+    ctl('wait', 3)
+    check('data: the powder advancement was already earned', "Couldn't grant" in ctl('messages', 1)['chat'][0], True)
+    run('gamerule send_command_feedback false')
 
 run('tick rate 20')
 print('%d failed%s' % (len(failed), ': ' + ', '.join(failed) if failed else ''))

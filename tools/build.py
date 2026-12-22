@@ -1,7 +1,9 @@
 """Copy the files the mod shares with the Java line, then run the mod tool.
 
-Nothing under assets/ is edited by hand: the model, texture, sounds and texts live in the Java repo
-(the `main` branch, checked out beside this folder) and are copied from there.
+Nothing under assets/ is edited by hand: the models, textures, sounds and texts live in the Java repo
+(the `main` branch, checked out beside this folder) and are copied from there. So are the recipes,
+advancements and loot tables under data/; only data/ore_detector_reborn/horizon/ and the files
+named `wind_charge` belong to this edition.
 
 USAGE (from anywhere)
     py -3 tools/build.py              # copy, then build the .hmod and the local library
@@ -20,7 +22,14 @@ SPACE = os.path.join('assets', 'ore_detector_reborn')
 ASSETS = os.path.join(MOD, SPACE)
 SHARED = os.path.join(JAVA, 'shared', 'resources', SPACE)
 ERA = os.path.join(JAVA, 'shared', 'eras', '1.21.11+26.x+26.4', 'common', 'resources', SPACE)
-LANG = os.path.join(JAVA, '26.x', 'common', 'src', 'main', 'resources', SPACE, 'lang', 'en_us.json')
+BAND = os.path.join(JAVA, '26.x', 'common', 'src', 'main', 'resources')
+LANG = os.path.join(BAND, SPACE, 'lang', 'en_us.json')
+OWN_DATA = os.path.join('data', 'ore_detector_reborn')
+DATA = os.path.join(MOD, OWN_DATA)
+# Lowest first: a later folder's file replaces an earlier one's, as in the Java build for this game.
+JAVA_DATA = [os.path.join(JAVA, 'shared', 'resources', OWN_DATA),
+             os.path.join(JAVA, 'shared', 'eras', '1.21.11+26.x+26.4', 'common', 'resources', OWN_DATA),
+             os.path.join(BAND, 'mc26.3', OWN_DATA)]
 
 FILES = [
     (ERA, 'items/ore_detector.json'),
@@ -32,11 +41,31 @@ FILES = [
     (SHARED, 'textures/item/goggles.png'),
     (SHARED, 'models/item/ore_detector.json'),
     (SHARED, 'textures/item/ore_detector.png'),
+    (ERA, 'items/breeze_crystals.json'),
+    (ERA, 'items/breeze_powder.json'),
+    (ERA, 'items/breeze_shard.json'),
+    (ERA, 'items/nullified_bucket.json'),
+    (ERA, 'items/resonance_chamber.json'),
+    (SHARED, 'blockstates/nullified_cauldron.json'),
+    (SHARED, 'blockstates/resonance_chamber.json'),
+    (SHARED, 'textures/block/nullified_fluid_still.png'),
+    (SHARED, 'textures/block/nullified_fluid_still.png.mcmeta'),
+    (SHARED, 'textures/block/resonance_chamber.png'),
+    (SHARED, 'textures/block/resonance_chamber_base.png'),
+    (SHARED, 'textures/gui/advancements/backgrounds/trial_chamber.png'),
     (SHARED, 'textures/gui/container/grinder.png'),
+    (SHARED, 'textures/gui/container/resonance_chamber.png'),
+    (SHARED, 'textures/gui/sprites/container/resonance_chamber/fuel_length.png'),
     (SHARED, 'sounds.json'),
     (SHARED, 'sounds/found.ogg'),
     (SHARED, 'sounds/not_found.ogg'),
 ]
+
+FILES += [(SHARED, 'models/block/nullified_cauldron_level%d.json' % n) for n in range(1, 5)]
+FILES += [(SHARED, 'models/block/resonance_chamber%s.json' % part)
+          for part in ('', '_bottle0', '_bottle1', '_bottle2', '_empty0', '_empty1', '_empty2')]
+for item in ('breeze_crystals', 'breeze_powder', 'breeze_shard', 'nullified_bucket', 'resonance_chamber'):
+    FILES += [(SHARED, 'models/item/%s.json' % item), (SHARED, 'textures/item/%s.png' % item)]
 
 # The dust and the bottle of each ore, those of other mods' ores included: the item files name them.
 for folder in ('models/item', 'textures/item'):
@@ -45,9 +74,12 @@ for folder in ('models/item', 'textures/item'):
               if name.rsplit('.', 1)[0].endswith(('_dust', '_resonance')) and 'tome' not in name]
 
 # The texts this edition uses so far: whole groups, then single keys.
-TEXT_GROUPS = ('ore.', 'sounds.', 'item.ore_detector_reborn.crushed_ore', 'item.ore_detector_reborn.attunement_liquid')
+TEXT_GROUPS = ('ore.', 'sounds.', 'advancements.', 'block.', 'item.ore_detector_reborn.breeze_', 'tooltip.ore_detector_reborn.nullified',
+               'item.ore_detector_reborn.crushed_ore', 'item.ore_detector_reborn.attunement_liquid')
 TEXTS = {
     'container.ore_detector_reborn.grind',
+    'container.ore_detector_reborn.resonance_chamber',
+    'item.ore_detector_reborn.nullified_bucket',
     'item.ore_detector_reborn.goggles',
     'item.ore_detector_reborn.ore_detector',
     'itemGroup.ore_detector_reborn.ore_detector',
@@ -64,9 +96,9 @@ TEXTS = {
 }
 
 
-def write(name, data):
+def write(name, data, root=ASSETS):
     """Write only a change, so an unchanged file does not trigger a rebuild."""
-    path = os.path.join(ASSETS, *name.split('/'))
+    path = os.path.join(root, *name.split('/'))
     if os.path.isfile(path):
         with open(path, 'rb') as f:
             if f.read() == data:
@@ -97,7 +129,25 @@ def by_own_property(data):
     return (json.dumps(item, indent=2) + '\n').encode()
 
 
+def game_data():
+    """The Java edition's recipes, advancements and loot tables, as {name: bytes}. The guide book and
+    its recipe are not part of this edition."""
+    found = {}
+    for root in JAVA_DATA:
+        for kind in ('recipe', 'advancement', 'loot_table'):
+            for folder, _, names in os.walk(os.path.join(root, kind)):
+                for name in names:
+                    path = os.path.join(folder, name)
+                    with open(path, 'rb') as f:
+                        found[os.path.relpath(path, root).replace(os.sep, '/')] = f.read().replace(b'\r\n', b'\n')
+    if not found:
+        raise SystemExit('the Java repo has no recipes: is it checked out beside this folder?')
+    return found
+
+
 def sync():
+    for name, data in sorted(game_data().items()):
+        write(name, data, DATA)
     for folder, name in FILES:
         with open(os.path.join(folder, *name.split('/')), 'rb') as f:
             data = f.read()

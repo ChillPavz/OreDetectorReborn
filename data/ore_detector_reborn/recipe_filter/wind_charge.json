@@ -1,0 +1,5 @@
+{
+  "filters": [
+    { "id": "minecraft:wind_charge", "remove": true }
+  ]
+}
