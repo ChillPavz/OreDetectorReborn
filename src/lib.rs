@@ -1,22 +1,57 @@
 // Copyright (c) 2026 chillpavz. SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0
 // Portions descend from Ore Detector by restonic4, MIT licensed. See NOTICE.
 //! Ore Detector Reborn for Horizon: right-click a surface with the detector and it counts the
-//! ores behind it that its tank holds liquid for. The server does the scan.
+//! ores behind it that its tank holds liquid for. With the goggles on, those blocks show through the
+//! rock. The server does the scan and sends the client what to draw.
+mod highlight;
 mod ores;
 mod scan;
+mod strain;
 mod tank;
 mod words;
 
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, MutexGuard, OnceLock};
+
+use highlight::{Found, Highlight, Searched, Wearer};
 use mod_api::{
-    ClientHost, ComponentTypesEvent, EquipmentSlot, Hand, Hooks, Host, HostSide, InteractionResult,
-    ItemPart, LevelRef, LivingRef, PlayerRef, Registrar, RegistrationContext, ServerHost,
-    SoundSource, Text, TooltipEvent, UseOnEvent,
+    ActiveEffect, ClientHost, ClientPlayerLoggingOutEvent, ClientTickPostEvent,
+    ComponentTypesEvent, EffectKey, EquipmentSlot, Hand, Hooks, Host, HostSide, InteractionResult,
+    ItemPart, ItemStack, LevelRef, LivingRef, PayloadId, PlayerRef, Registrar,
+    RegistrationContext, ServerHost, SoundSource, SubmitCustomGeometryEvent, Text, ToClient,
+    TooltipEvent, UseOnEvent,
 };
+use scan::Pos;
+use strain::StrainComponent;
 use tank::OreTank;
 
 const DETECTOR: &str = "ore_detector_reborn:ore_detector";
+const GOGGLES: &str = "ore_detector_reborn:goggles";
+/// The head's place among the inventory's slots.
+const HEAD_SLOT: u32 = 39;
 const COOLDOWN_TICKS: i32 = 100;
 const SOUND_VOLUME: f32 = 0.4;
+const SEARCHED_TICKS: i32 = 2 * 20;
+const FOUND_TICKS: i32 = 12 * 20;
+const HASTE_TICKS: i32 = 12 * 20;
+const NAUSEA_TICKS: i32 = 10 * 20;
+/// How far past the beam's reach the player may go before the highlight drops.
+const LEAVE_MARGIN: i32 = 12;
+
+/// What registration hands out for the server's half.
+struct Tokens {
+    searched: ToClient<Searched>,
+    found: ToClient<Found>,
+    haste: EffectKey,
+    nausea: EffectKey,
+}
+
+static TOKENS: OnceLock<Tokens> = OnceLock::new();
+static HIGHLIGHT: Mutex<Highlight> = Mutex::new(Highlight::new());
+
+fn highlight() -> MutexGuard<'static, Highlight> {
+    HIGHLIGHT.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 
 #[derive(Default)]
 struct OreDetector;
@@ -26,10 +61,62 @@ impl Hooks for OreDetector {
     fn register(&self, registrar: &mut dyn Registrar, _: &RegistrationContext) {
         let detector = registrar.item_key(DETECTOR);
         registrar.item_part(detector, Detector);
+        let goggles = registrar.item_key(GOGGLES);
+        registrar.item_part(goggles, Goggles);
+        let haste = registrar.effect_key("minecraft:haste");
+        let nausea = registrar.effect_key("minecraft:nausea");
+
+        let mut payloads = registrar.payload_handlers();
+        let mut view = payloads.registrar("1");
+        let id = |name: &str| PayloadId(format!("ore_detector_reborn:{name}"));
+        let searched = view.play_to_client_typed::<Searched>(id("scan_searched"), |searched, _| {
+            highlight().show_searched(searched);
+            Ok(())
+        });
+        let found = view.play_to_client_typed::<Found>(id("scan_found"), |found, _| {
+            highlight().show_found(found);
+            Ok(())
+        });
+        let _ = TOKENS.set(Tokens { searched, found, haste, nausea });
     }
 
     fn component_types(&self, _: &RegistrationContext, event: &mut ComponentTypesEvent<'_>) {
         event.types.push(OreTank::ID.into());
+        event.types.push(StrainComponent::ID.into());
+    }
+
+    fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
+        let host: &dyn ClientHost = host;
+        let wearer = host.local_player().and_then(|player| {
+            Some(Wearer {
+                now: host.client_session().client_level()?.game_time(host)?,
+                dimension: host.dimension(),
+                eye: player.entity().eye_position(host)?,
+                goggles: goggles_on(host, player).is_some(),
+            })
+        });
+        if let Some(wearer) = wearer {
+            highlight().tick(&wearer);
+        }
+    }
+
+    fn client_player_logging_out(
+        &self,
+        _: &mut dyn ClientHost,
+        _: &mut ClientPlayerLoggingOutEvent,
+    ) {
+        *highlight() = Highlight::new();
+    }
+
+    fn submit_custom_geometry(&self, _: &dyn ClientHost, event: &mut SubmitCustomGeometryEvent<'_>) {
+        static TOLD: AtomicBool = AtomicBool::new(false);
+        let now = event.view.game_time as f64 + f64::from(event.view.partial_tick);
+        // Other mods share the room for lines, so a frame can be refused.
+        if let Err(refusal) = highlight().draw(now, event.draw)
+            && !TOLD.swap(true, Ordering::Relaxed)
+        {
+            eprintln!("ore_detector_reborn: a highlight could not be drawn: {refusal:?}");
+        }
     }
 }
 
@@ -66,6 +153,25 @@ impl ItemPart for Detector {
     }
 }
 
+struct Goggles;
+
+#[mod_api::horizon_mod]
+impl ItemPart for Goggles {
+    fn tooltip(&self, host: &dyn ClientHost, event: &mut TooltipEvent<'_>) {
+        let level = host.client_session().client_level();
+        let now = level.and_then(|level| level.game_time(host)).unwrap_or(0);
+        let strain = event.stack.get(&StrainComponent).unwrap_or_default().at(now);
+        let lines = words::goggles(strain).into_iter();
+        event.lines.extend(lines.map(|line| (line, u32::MAX)));
+    }
+}
+
+/// The goggles the player is wearing.
+fn goggles_on(host: &dyn Host, player: PlayerRef) -> Option<ItemStack> {
+    let head = LivingRef::new(player.entity()).equipment(host, EquipmentSlot::Head)?;
+    (head.item().id(host) == GOGGLES).then_some(head)
+}
+
 fn place(host: &dyn Host, player: u128) -> Option<(PlayerRef, LevelRef)> {
     let player = host.player(player)?;
     Some((player, player.level(host)?))
@@ -87,14 +193,14 @@ fn use_detector(
     if tank.is_empty() {
         return say(host, player, words::no_liquid());
     }
-    let report = {
+    let types = tank.types();
+    let ores: Vec<(Pos, &'static str)> = {
         let host: &dyn Host = &*host;
-        let ores = scan::column(event.pos, event.face, tank.types())
-            .filter_map(|pos| ores::ore_of(&level.block(host, pos)?.id(host)));
-        // Read the world first: paying changes the tank.
-        let ores: Vec<_> = ores.collect();
-        scan::scan(&mut tank, ores.into_iter())
+        let ore_at = |pos| ores::ore_of(&level.block(host, pos)?.id(host));
+        let column = scan::column(event.pos, event.face, types);
+        column.filter_map(|pos| Some((pos, ore_at(pos)?))).collect()
     };
+    let report = scan::scan(&mut tank, ores.iter().map(|(_, ore)| *ore));
 
     // Pay first, then wear: a detector this scan breaks must stay broken.
     let mut held = event.stack.clone();
@@ -112,6 +218,10 @@ fn use_detector(
     // One point for each scan, whatever it finds.
     LivingRef::new(player.entity()).hurt_and_break(host, EquipmentSlot::MainHand, 1);
 
+    show_searched(host, player, event, types);
+    if report.total() > 0 {
+        use_goggles(host, player, level, event, types, &ores, &report);
+    }
     say(host, player, words::report(&report));
     let sound = match report.found.is_empty() {
         true => "ore_detector_reborn:not_found",
@@ -121,6 +231,77 @@ fn use_detector(
         level.play_sound(host, sound, at, SoundSource::Players, SOUND_VOLUME, 1.0);
     }
     player.set_item_cooldown(host, DETECTOR, COOLDOWN_TICKS);
+}
+
+/// Everybody sees the box that was searched, whatever was in it.
+fn show_searched(host: &mut dyn ServerHost, player: PlayerRef, event: &UseOnEvent<'_>, types: usize) {
+    let (first, last) = scan::bounds(event.pos, event.face, types);
+    let searched = Searched { first: first.into(), last: last.into(), ticks: SEARCHED_TICKS };
+    if let Some(tokens) = TOKENS.get()
+        && let Err(refusal) = tokens.searched.send(host, player, &searched)
+    {
+        eprintln!("ore_detector_reborn: the searched box was not sent: {refusal:?}");
+    }
+}
+
+/// With the goggles on, a scan that found ore wears them, strains them, shows the ore and grants
+/// Haste. Strained goggles only wear.
+fn use_goggles(
+    host: &mut dyn ServerHost,
+    player: PlayerRef,
+    level: LevelRef,
+    event: &UseOnEvent<'_>,
+    types: usize,
+    ores: &[(Pos, &'static str)],
+    report: &scan::Report,
+) {
+    if goggles_on(host, player).is_none() {
+        return;
+    }
+    let living = LivingRef::new(player.entity());
+    // A point for each ore block reported. They may break here, and then show nothing.
+    living.hurt_and_break(host, EquipmentSlot::Head, report.total() as i32);
+    let (Some(tokens), Some(now)) = (TOKENS.get(), level.game_time(host)) else {
+        return;
+    };
+    let Some(mut goggles) = goggles_on(host, player) else {
+        return;
+    };
+    let strain = goggles.get(&StrainComponent).unwrap_or_default();
+    if strain.blocked(now) {
+        return;
+    }
+
+    let eye = player.entity().eye_position(host).unwrap_or(event.pos.map(f64::from));
+    let reach = match event.face[1] > 0 {
+        true => scan::down_reach(types),
+        false => scan::side_reach(types),
+    };
+    let found = Found {
+        clicked: event.pos.into(),
+        leave: reach + LEAVE_MARGIN,
+        ticks: FOUND_TICKS,
+        ores: scan::nearest(ores, report, eye, highlight::MAX_BOXES),
+    };
+    if let Err(refusal) = tokens.found.send(host, player, &found) {
+        eprintln!("ore_detector_reborn: the highlight was not sent: {refusal:?}");
+    }
+
+    let strain = strain.plus_scan(now);
+    let written = goggles.set(&StrainComponent, strain);
+    if written.is_err() || player.update_inventory_slot(host, HEAD_SLOT, goggles).is_err() {
+        eprintln!("ore_detector_reborn: the strain could not be written");
+    }
+    if strain.blocked(now) {
+        // The scan that crosses the ceiling is still shown. It costs Nausea, and earns no Haste.
+        let nausea = ActiveEffect::new(tokens.nausea, NAUSEA_TICKS, 0, false, true, true);
+        living.add_effect(host, &nausea);
+    } else {
+        // Haste II for a tank with a single ore, Haste I otherwise.
+        let amplifier = i32::from(types == 1);
+        let haste = ActiveEffect::new(tokens.haste, HASTE_TICKS, amplifier, true, true, true);
+        living.add_effect(host, &haste);
+    }
 }
 
 fn say(host: &mut dyn ServerHost, player: PlayerRef, line: Text) {

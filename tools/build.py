@@ -24,6 +24,10 @@ LANG = os.path.join(JAVA, '26.x', 'common', 'src', 'main', 'resources', SPACE, '
 
 FILES = [
     (ERA, 'items/ore_detector.json'),
+    (ERA, 'items/goggles.json'),
+    (ERA, 'models/item/goggles.json'),
+    (ERA, 'models/item/goggles_hidden.json'),
+    (SHARED, 'textures/item/goggles.png'),
     (SHARED, 'models/item/ore_detector.json'),
     (SHARED, 'textures/item/ore_detector.png'),
     (SHARED, 'sounds.json'),
@@ -34,6 +38,7 @@ FILES = [
 # The texts this edition uses so far: whole groups, then single keys.
 TEXT_GROUPS = ('ore.', 'sounds.')
 TEXTS = {
+    'item.ore_detector_reborn.goggles',
     'item.ore_detector_reborn.ore_detector',
     'itemGroup.ore_detector_reborn.ore_detector',
     'hud.ore_detector_reborn.found_multi',
@@ -43,6 +48,9 @@ TEXTS = {
     'tooltip.ore_detector_reborn.tank',
     'tooltip.ore_detector_reborn.tank_empty',
     'tooltip.ore_detector_reborn.range',
+    'tooltip.ore_detector_reborn.goggles',
+    'tooltip.ore_detector_reborn.strain',
+    'tooltip.ore_detector_reborn.strain_rested',
 }
 
 

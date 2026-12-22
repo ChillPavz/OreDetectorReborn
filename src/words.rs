@@ -6,6 +6,7 @@ use mod_api::text::TextStyle;
 
 use crate::ores;
 use crate::scan::{Report, column_radius, down_reach, side_reach};
+use crate::strain;
 use crate::tank::{CAPACITY, Tank};
 
 fn key(group: &str, name: &str) -> String {
@@ -64,6 +65,18 @@ pub fn report(report: &Report) -> Text {
     line.append(Text::literal(" ")).append(coloured(dry, "gray"))
 }
 
+pub fn goggles(strain: i32) -> Vec<Text> {
+    let about = coloured(Text::translate(key("tooltip", "goggles"), Vec::new()), "gray");
+    let state = if strain <= 0 {
+        coloured(Text::translate(key("tooltip", "strain_rested"), Vec::new()), "dark_gray")
+    } else {
+        let numbers = [strain, strain::MAX].map(|n| Text::literal(n.to_string())).to_vec();
+        let colour = if strain >= strain::MAX { "red" } else { "gold" };
+        coloured(Text::translate(key("tooltip", "strain"), numbers), colour)
+    };
+    vec![about, state]
+}
+
 pub fn tooltip(tank: &Tank) -> Vec<Text> {
     let number = |n: String| Text::literal(n);
     if tank.is_empty() {
@@ -101,6 +114,12 @@ mod tests {
         let text = format!("{:?}", report(&Report { found: vec![("iron", 3)], ran_dry: vec![] }));
         assert!(!text.contains("ran_dry"));
         assert!(format!("{:?}", report(&Report::default())).contains("none_multi"));
+    }
+
+    #[test]
+    fn the_goggles_say_when_they_refuse() {
+        let colour = |strain| goggles(strain)[1].style.color.clone().unwrap();
+        assert_eq!([0, 1, 99, 100].map(colour), ["dark_gray", "gold", "gold", "red"]);
     }
 
     #[test]

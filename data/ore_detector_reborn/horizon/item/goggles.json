@@ -1,0 +1,13 @@
+{
+  "template": "minecraft:stick",
+  "max_stack_size": 1,
+  "components": {
+    "minecraft:max_damage": 500,
+    "minecraft:damage": 0,
+    "minecraft:equippable": {
+      "slot": "head",
+      "equip_sound": "minecraft:item.armor.equip_leather",
+      "swappable": true
+    }
+  }
+}

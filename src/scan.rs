@@ -1,9 +1,10 @@
 // Copyright (c) 2026 chillpavz. SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0
 // Portions descend from Ore Detector by restonic4, MIT licensed. See NOTICE.
 //! What a scan looks at and what it costs. No game calls, so all of it is unit tested.
+use crate::highlight::{Block, Ore, distance_squared};
 use crate::tank::Tank;
 
-type Pos = [i32; 3];
+pub type Pos = [i32; 3];
 
 /// Base reach in blocks; one liquid reaches three times as far down, two reach twice as far.
 const REACH_STEP: i32 = 8;
@@ -45,6 +46,34 @@ pub fn column(clicked: Pos, face: Pos, types: usize) -> impl Iterator<Item = Pos
     })
 }
 
+/// The first and last block of a scan's column.
+pub fn bounds(clicked: Pos, face: Pos, types: usize) -> (Pos, Pos) {
+    let edge = |pick: fn(i32, i32) -> i32| {
+        column(clicked, face, types).fold(clicked, |a, b| [0, 1, 2].map(|i| pick(a[i], b[i])))
+    };
+    (edge(i32::min), edge(i32::max))
+}
+
+/// The blocks to highlight: only what was paid for, the nearest first, `most` in all.
+pub fn nearest(ores: &[(Pos, &'static str)], report: &Report, eye: [f64; 3], most: usize) -> Vec<Ore> {
+    let mut ores = ores.to_vec();
+    let distance = |pos: Pos| distance_squared(pos.map(|v| f64::from(v) + 0.5), eye);
+    ores.sort_by(|(a, _), (b, _)| distance(*a).total_cmp(&distance(*b)));
+    let mut left = report.found.clone();
+    let mut shown: Vec<Ore> = Vec::new();
+    let paid = ores.into_iter().filter(|(_, ore)| {
+        let left = left.iter_mut().find(|(name, left)| name == ore && *left > 0);
+        left.map(|(_, left)| *left -= 1).is_some()
+    });
+    for (pos, ore) in paid.take(most) {
+        match shown.iter_mut().find(|group| group.name == ore) {
+            Some(group) => group.blocks.push(Block::from(pos)),
+            None => shown.push(Ore { name: ore.into(), blocks: vec![pos.into()] }),
+        }
+    }
+    shown
+}
+
 /// What a scan tells the player.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Report {
@@ -52,6 +81,13 @@ pub struct Report {
     pub found: Vec<(&'static str, u32)>,
     /// Ores whose charge this scan used up before it covered every block.
     pub ran_dry: Vec<&'static str>,
+}
+
+impl Report {
+    /// How many ore blocks it reports.
+    pub fn total(&self) -> u32 {
+        self.found.iter().map(|(_, count)| count).sum()
+    }
 }
 
 /// Count the ores the tank holds, and pay one millibucket for each block reported.
@@ -80,16 +116,14 @@ mod tests {
     use super::*;
     use crate::tank::tank;
 
-    fn bounds(face: Pos, types: usize) -> (usize, Pos, Pos) {
+    fn extent(face: Pos, types: usize) -> (usize, Pos, Pos) {
         let all: Vec<Pos> = column([10, 20, 30], face, types).collect();
-        let edge = |pick: fn(i32, i32) -> i32| {
-            all.iter().copied().reduce(|a, b| [0, 1, 2].map(|i| pick(a[i], b[i]))).unwrap()
-        };
         let mut unique = all.clone();
         unique.sort();
         unique.dedup();
         assert_eq!(unique.len(), all.len());
-        (all.len(), edge(i32::min), edge(i32::max))
+        let (first, last) = bounds([10, 20, 30], face, types);
+        (all.len(), first, last)
     }
 
     #[test]
@@ -103,20 +137,34 @@ mod tests {
 
     #[test]
     fn clicking_the_top_scans_down_from_the_clicked_block() {
-        assert_eq!(bounds([0, 1, 0], 1), (24 * 9, [9, -3, 29], [11, 20, 31]));
+        assert_eq!(extent([0, 1, 0], 1), (24 * 9, [9, -3, 29], [11, 20, 31]));
     }
 
     #[test]
     fn clicking_the_underside_scans_up_at_the_side_reach() {
-        assert_eq!(bounds([0, -1, 0], 2), (12 * 25, [8, 20, 28], [12, 31, 32]));
+        assert_eq!(extent([0, -1, 0], 2), (12 * 25, [8, 20, 28], [12, 31, 32]));
     }
 
     #[test]
     fn clicking_a_wall_scans_into_it() {
-        assert_eq!(bounds([1, 0, 0], 1), (18 * 9, [-7, 19, 29], [10, 21, 31]));
-        assert_eq!(bounds([-1, 0, 0], 1), (18 * 9, [10, 19, 29], [27, 21, 31]));
-        assert_eq!(bounds([0, 0, 1], 3), (6 * 49, [7, 17, 25], [13, 23, 30]));
-        assert_eq!(bounds([0, 0, -1], 3), (6 * 49, [7, 17, 30], [13, 23, 35]));
+        assert_eq!(extent([1, 0, 0], 1), (18 * 9, [-7, 19, 29], [10, 21, 31]));
+        assert_eq!(extent([-1, 0, 0], 1), (18 * 9, [10, 19, 29], [27, 21, 31]));
+        assert_eq!(extent([0, 0, 1], 3), (6 * 49, [7, 17, 25], [13, 23, 30]));
+        assert_eq!(extent([0, 0, -1], 3), (6 * 49, [7, 17, 30], [13, 23, 35]));
+    }
+
+    #[test]
+    fn the_highlight_shows_the_nearest_of_what_was_paid_for() {
+        let found = [([0, 9, 0], "iron"), ([0, 1, 0], "iron"), ([0, 5, 0], "iron"), ([0, 2, 0], "gold")];
+        let report = Report { found: vec![("iron", 2)], ran_dry: vec!["iron"] };
+        let heights = |most| {
+            let shown = nearest(&found, &report, [0.5, 0.0, 0.5], most);
+            assert!(shown.iter().all(|ore| ore.name == "iron"));
+            shown.into_iter().flat_map(|ore| ore.blocks).map(|b| b.y).collect::<Vec<_>>()
+        };
+        assert_eq!(heights(340), [1, 5]);
+        assert_eq!(heights(1), [1]);
+        assert_eq!(report.total(), 2);
     }
 
     #[test]

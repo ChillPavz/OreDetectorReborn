@@ -24,5 +24,9 @@
   "hud.ore_detector_reborn.ran_dry": "(%s ran dry)",
   "hud.ore_detector_reborn.no_liquid": "The tank is empty",
   "tooltip.ore_detector_reborn.tank": "Tank: %s / %s mB",
-  "tooltip.ore_detector_reborn.tank_empty": "Tank empty. Pour in Attunement Liquid to attune it."
+  "tooltip.ore_detector_reborn.tank_empty": "Tank empty. Pour in Attunement Liquid to attune it.",
+  "item.ore_detector_reborn.goggles": "X-Ray Goggles",
+  "tooltip.ore_detector_reborn.goggles": "Worn on the head. Wears down as the detector finds ore.",
+  "tooltip.ore_detector_reborn.strain_rested": "Rested. A scan will be shown in full.",
+  "tooltip.ore_detector_reborn.strain": "Strain: %s / %s"
 }

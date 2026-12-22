@@ -1,5 +1,5 @@
 {
   "title": "itemGroup.ore_detector_reborn.ore_detector",
   "icon": "ore_detector_reborn:ore_detector",
-  "items": ["ore_detector_reborn:ore_detector"]
+  "items": ["ore_detector_reborn:ore_detector", "ore_detector_reborn:goggles"]
 }
