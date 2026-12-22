@@ -1,0 +1,17 @@
+{
+  "values": [
+    {"id": "#c:ores/redstone", "required": false},
+    {"id": "#minecraft:redstone_ores", "required": false},
+    {"id": "deeperdarker:gloomslate_redstone_ore", "required": false},
+    {"id": "deeperdarker:sculk_stone_redstone_ore", "required": false},
+    {"id": "eternal_starlight:eternal_ice_redstone_ore", "required": false},
+    {"id": "eternal_starlight:grimstone_redstone_ore", "required": false},
+    {"id": "eternal_starlight:haze_ice_redstone_ore", "required": false},
+    {"id": "eternal_starlight:voidstone_redstone_ore", "required": false},
+    {"id": "spelunkery:andesite_redstone_ore", "required": false},
+    {"id": "spelunkery:calcite_redstone_ore", "required": false},
+    {"id": "spelunkery:diorite_redstone_ore", "required": false},
+    {"id": "spelunkery:granite_redstone_ore", "required": false},
+    {"id": "spelunkery:tuff_redstone_ore", "required": false}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "values": [
+    {"id": "#c:ores/zinc", "required": false},
+    {"id": "spelunkery:andesite_zinc_ore", "required": false},
+    {"id": "spelunkery:diorite_zinc_ore", "required": false},
+    {"id": "spelunkery:granite_zinc_ore", "required": false},
+    {"id": "spelunkery:tuff_zinc_ore", "required": false}
+  ]
+}

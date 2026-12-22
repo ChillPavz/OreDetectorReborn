@@ -108,8 +108,10 @@ impl Hooks for OreDetector {
         if event.tab.to_string() != TAB {
             return;
         }
-        let dusts = ores::ORES.iter().filter(|ore| ore.input.is_some()).map(|ore| (DUST, ore.name));
-        let bottles = ores::ORES.iter().map(|ore| (LIQUID, ore.name));
+        // Only what this game has a use for: another mod's ore needs that mod.
+        let here: Vec<_> = ores::ORES.iter().filter(|ore| ores::is_present(host, ore)).collect();
+        let dusts = here.iter().filter(|ore| !ore.inputs.is_empty()).map(|ore| (DUST, ore.name));
+        let bottles = here.iter().map(|ore| (LIQUID, ore.name));
         let stacks = dusts.chain(bottles).filter_map(|(item, ore)| liquid::stack_of(host, item, ore, 1));
         event.edits.extend(stacks.map(|stack| CreativeTabEdit::Append { stack }));
     }
@@ -342,7 +344,8 @@ fn use_detector(
     let types = tank.types();
     let ores: Vec<(Pos, &'static str)> = {
         let host: &dyn Host = &*host;
-        let ore_at = |pos| ores::ore_of(&level.block(host, pos)?.id(host));
+        let mut known = ores::Lookup::default();
+        let mut ore_at = |pos| known.ore_of(host, level.block(host, pos)?);
         let column = scan::column(event.pos, event.face, types);
         column.filter_map(|pos| Some((pos, ore_at(pos)?))).collect()
     };

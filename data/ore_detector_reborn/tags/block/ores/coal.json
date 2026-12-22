@@ -1,0 +1,14 @@
+{
+  "values": [
+    {"id": "#c:ores/coal", "required": false},
+    {"id": "#minecraft:coal_ores", "required": false},
+    {"id": "deeperdarker:gloomslate_coal_ore", "required": false},
+    {"id": "deeperdarker:sculk_stone_coal_ore", "required": false},
+    {"id": "spelunkery:andesite_coal_ore", "required": false},
+    {"id": "spelunkery:diorite_coal_ore", "required": false},
+    {"id": "spelunkery:granite_coal_ore", "required": false},
+    {"id": "spelunkery:tuff_coal_ore", "required": false},
+    {"id": "undergarden:depthrock_coal_ore", "required": false},
+    {"id": "undergarden:shiverstone_coal_ore", "required": false}
+  ]
+}

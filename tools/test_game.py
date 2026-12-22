@@ -6,7 +6,8 @@ Start the game first, with a control socket, then:
 `floor` scans down in survival, `rest` is every other scan, `goggles` their rules, `drawing` counts
 coloured pixels in screenshots (needs Pillow and a 1280x720 window), `liquid` pours, `grinder` grinds, `chamber` brews,
 `cauldron` drains, `anvil` repairs, `data` rolls loot and reads recipes, `settings` moves the sliders. All when none is named. Parts can run
-at the same time in clients of their own.
+at the same time in clients of their own. `mods` only runs when named: it needs Vast Ores and blocks with the ids of
+Create, Powah, Spelunkery, Deeper and Darker, Undergarden and Eternal Starlight.
 """
 import json
 import os
@@ -628,6 +629,33 @@ if 'settings' in PARTS:
              scan_area=(2, 0.2), goggle_strain_2=(20, 0.75), goggle_strain=(10, 2 / 3))
     look('settings: back to the defaults', 'iron:100', (490, 20, {'haste': 1}))
     run('clear @s')
+
+if 'mods' in PARTS:
+    run('tick rate 20', 'gamemode survival', 'tp @s 0.5 201 0.5', 'fill -1 199 -1 1 199 1 stone')
+    for tank, blocks in {
+        'iron': ('spelunkery:tuff_iron_ore', 'deeperdarker:sculk_stone_iron_ore', 'undergarden:depthrock_iron_ore'),
+        'redstone': ('eternal_starlight:grimstone_redstone_ore', 'spelunkery:calcite_redstone_ore'),
+        'diamond': ('undergarden:shiverstone_diamond_ore', 'eternal_starlight:grimstone_starlit_diamond_ore'),
+        'zinc': ('create:zinc_ore', 'vastores:deepslate_zinc_ore', 'spelunkery:granite_zinc_ore', 'vastores:tin_ore'),
+        'uraninite': ('powah:uraninite_ore', 'powah:deepslate_uraninite_ore_poor', 'powah:uraninite_ore_dense'),
+    }.items():
+        for n, block in enumerate(blocks):
+            run('setblock %d 199 %d %s' % (n % 3 - 1, n // 3, block))
+        want = len(blocks) - (tank in ('diamond', 'zinc'))  # Starlit diamond and tin are materials of their own.
+        # The table's own blocks lie deeper: a tank of three ores reaches 8 down.
+        scan('mods: ' + tank, tank + ':50,copper:1,lapis:1', TOP, 'Detected %d %s Ore nearby' % (want, tank.capitalize()),
+             (999, ','.join(sorted(['copper:1', 'lapis:1', '%s:%d' % (tank, 50 - want)]))))
+        run('fill -1 199 -1 1 199 1 stone')
+    run('setblock 2 201 0 grindstone[face=floor]')
+    for item, dust in (('create:zinc_ingot', 'zinc'), ('vastores:zinc_ingot', 'zinc'), ('powah:uraninite', 'uraninite')):
+        grinder(item)
+        ctl('click-slot', 0, 'shift')
+        ctl('wait', 5)
+        ctl('click-slot', 301, 'shift')
+        ctl('wait', 5)
+        check('mods: grinding ' + item, carried()[0], {'crushed_ore/' + dust: 4 if dust == 'zinc' else 2})
+        ctl('close')
+    run('setblock 2 201 0 air', 'clear @s')
 
 run('tick rate 20')
 print('%d failed%s' % (len(failed), ': ' + ', '.join(failed) if failed else ''))

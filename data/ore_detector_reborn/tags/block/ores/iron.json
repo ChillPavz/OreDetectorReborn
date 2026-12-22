@@ -1,0 +1,14 @@
+{
+  "values": [
+    {"id": "#c:ores/iron", "required": false},
+    {"id": "#minecraft:iron_ores", "required": false},
+    {"id": "deeperdarker:gloomslate_iron_ore", "required": false},
+    {"id": "deeperdarker:sculk_stone_iron_ore", "required": false},
+    {"id": "spelunkery:andesite_iron_ore", "required": false},
+    {"id": "spelunkery:diorite_iron_ore", "required": false},
+    {"id": "spelunkery:granite_iron_ore", "required": false},
+    {"id": "spelunkery:tuff_iron_ore", "required": false},
+    {"id": "undergarden:depthrock_iron_ore", "required": false},
+    {"id": "undergarden:shiverstone_iron_ore", "required": false}
+  ]
+}
