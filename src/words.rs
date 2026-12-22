@@ -1,0 +1,123 @@
+// Copyright (c) 2026 chillpavz. SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0
+// Portions descend from Ore Detector by restonic4, MIT licensed. See NOTICE.
+//! The action bar and the tooltip.
+use mod_api::Text;
+use mod_api::text::TextStyle;
+
+use crate::ores;
+use crate::scan::{Report, column_radius, down_reach, side_reach};
+use crate::tank::{CAPACITY, Tank};
+
+fn key(group: &str, name: &str) -> String {
+    format!("{group}.ore_detector_reborn.{name}")
+}
+
+fn coloured(text: Text, colour: impl Into<String>) -> Text {
+    let mut style = TextStyle::default();
+    style.color = Some(colour.into());
+    text.with_style(style)
+}
+
+fn ore_colour(ore: &str) -> String {
+    format!("#{:06X}", ores::colour_of(ore))
+}
+
+/// The ore's name. One without a translation is written from its id.
+fn ore_name(ore: &str) -> Text {
+    let mut plain = ore.replace('_', " ");
+    if let Some(first) = plain.get_mut(..1) {
+        first.make_ascii_uppercase();
+    }
+    Text::translate_with_fallback(key("ore", ore), plain, Vec::new())
+}
+
+/// The parts with commas between them, which keep the plain colour.
+fn list(parts: impl Iterator<Item = Text>) -> Text {
+    let mut all = Text::literal("");
+    for (i, part) in parts.enumerate() {
+        if i > 0 {
+            all = all.append(Text::literal(", "));
+        }
+        all = all.append(part);
+    }
+    all
+}
+
+pub fn no_liquid() -> Text {
+    coloured(Text::translate(key("hud", "no_liquid"), Vec::new()), "gray")
+}
+
+pub fn report(report: &Report) -> Text {
+    if report.found.is_empty() {
+        return coloured(Text::translate(key("hud", "none_multi"), Vec::new()), "gray");
+    }
+    let found = report.found.iter().map(|(ore, count)| {
+        let entry = Text::literal(format!("{count} ")).append(ore_name(ore));
+        coloured(entry, ore_colour(ore))
+    });
+    let line = Text::translate(key("hud", "found_multi"), vec![list(found)]);
+    if report.ran_dry.is_empty() {
+        return line;
+    }
+    let dry = report.ran_dry.iter().map(|ore| coloured(ore_name(ore), ore_colour(ore)));
+    let dry = Text::translate(key("hud", "ran_dry"), vec![list(dry)]);
+    line.append(Text::literal(" ")).append(coloured(dry, "gray"))
+}
+
+pub fn tooltip(tank: &Tank) -> Vec<Text> {
+    let number = |n: String| Text::literal(n);
+    if tank.is_empty() {
+        let empty = Text::translate(key("tooltip", "tank_empty"), Vec::new());
+        return vec![coloured(empty, "gray")];
+    }
+    let amounts = vec![number(tank.total().to_string()), number(CAPACITY.to_string())];
+    let mut lines = vec![coloured(Text::translate(key("tooltip", "tank"), amounts), "gray")];
+    for (ore, amount) in tank.sorted() {
+        let line = Text::literal(" ").append(ore_name(ore));
+        let line = line.append(Text::literal(format!(": {amount}")));
+        lines.push(coloured(line, ore_colour(ore)));
+    }
+    let types = tank.types();
+    let width = column_radius(types) * 2 + 1;
+    let range = [down_reach(types), side_reach(types), width, width];
+    let range = range.map(|n| number(n.to_string())).to_vec();
+    let range = Text::translate(key("tooltip", "range"), range);
+    lines.push(coloured(range, "dark_gray"));
+    lines
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tank::tank;
+
+    #[test]
+    fn a_report_names_each_ore_in_its_colour() {
+        let text = report(&Report { found: vec![("iron", 3), ("gold", 1)], ran_dry: vec!["gold"] });
+        let shown = format!("{text:?}");
+        for part in ["found_multi", "3 ", "#D8D8D8", ", ", "#FCEE4B", "ran_dry"] {
+            assert!(shown.contains(part), "{part} is missing: {shown}");
+        }
+        let text = format!("{:?}", report(&Report { found: vec![("iron", 3)], ran_dry: vec![] }));
+        assert!(!text.contains("ran_dry"));
+        assert!(format!("{:?}", report(&Report::default())).contains("none_multi"));
+    }
+
+    #[test]
+    fn an_unknown_ore_is_written_from_its_id() {
+        assert_eq!(ore_name("rose_quartz").plain(), "Rose quartz");
+        assert_eq!(ore_name("").plain(), "");
+    }
+
+    #[test]
+    fn the_tooltip_lists_the_tank_and_the_range() {
+        let lines = tooltip(&tank(&[("iron", 100), ("coal", 200)]));
+        assert_eq!(lines.len(), 4);
+        assert_eq!(lines[1].plain(), " Coal: 200");
+        let range = format!("{:?}", lines[3]);
+        for number in ["\"16\"", "\"12\"", "\"5\""] {
+            assert!(range.contains(number));
+        }
+        assert_eq!(tooltip(&Tank::default()).len(), 1);
+    }
+}
