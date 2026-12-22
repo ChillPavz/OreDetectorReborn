@@ -2,15 +2,13 @@
 // Portions descend from Ore Detector by restonic4, MIT licensed. See NOTICE.
 //! What a scan looks at and what it costs. No game calls, so all of it is unit tested.
 use crate::highlight::{Block, Ore, distance_squared};
+use crate::settings;
 use crate::tank::Tank;
 
 pub type Pos = [i32; 3];
 
-/// Base reach in blocks; one liquid reaches three times as far down, two reach twice as far.
-const REACH_STEP: i32 = 8;
-
 pub fn down_reach(types: usize) -> i32 {
-    REACH_STEP * (4 - types.clamp(1, 3) as i32)
+    settings::REACH_STEP.get() * (4 - types.clamp(1, 3) as i32)
 }
 
 /// Sideways and up.

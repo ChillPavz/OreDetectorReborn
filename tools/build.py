@@ -96,6 +96,33 @@ TEXTS = {
 }
 
 
+# This edition's settings, by the Java option whose texts they use.
+SETTINGS = {
+    'reach_step': 'reachStep',
+    'cooldown_ticks': 'cooldownTicks',
+    'sound_volume_percent': 'soundVolumePercent',
+    'bottle_yield_percent': 'bottleYieldPercent',
+    'pour_speed_percent': 'pourSpeedPercent',
+    'haste_seconds': 'hasteSeconds',
+    'highlight_seconds': 'highlightSeconds',
+    'volume_seconds': 'volumeSeconds',
+    'nausea_seconds': 'nauseaSeconds',
+    'strain_per_scan': 'strainPerScan',
+    'strain_decay_ticks': 'strainDecayTicks',
+}
+
+
+def setting_texts(java):
+    texts = {}
+    for key, option in SETTINGS.items():
+        name = 'text.autoconfig.ore_detector_reborn.option.' + option
+        label = 'setting.ore_detector_reborn.' + key
+        texts[label] = java[name]
+        parts = [java[k] for k in (name + '.@Tooltip', name + '.@Tooltip[0]', name + '.@Tooltip[1]') if k in java]
+        texts[label + '.tooltip'] = ' '.join(parts)
+    return texts
+
+
 def write(name, data, root=ASSETS):
     """Write only a change, so an unchanged file does not trigger a rebuild."""
     path = os.path.join(root, *name.split('/'))
@@ -116,6 +143,7 @@ def language():
     if missing:
         raise SystemExit('the Java language file no longer has: %s' % ', '.join(sorted(missing)))
     texts = {k: v for k, v in java.items() if k in TEXTS or k.startswith(TEXT_GROUPS)}
+    texts.update(setting_texts(java))
     return (json.dumps(texts, ensure_ascii=False, indent=2) + '\n').encode()
 
 

@@ -11,6 +11,7 @@ mod liquid;
 mod loot;
 mod ores;
 mod scan;
+mod settings;
 mod strain;
 mod tank;
 mod words;
@@ -25,7 +26,7 @@ use mod_api::{
     EquipmentSlot, Flow, Hand, Hooks, Host, HostSide, InteractionResult, ItemModelSelectPropertyEvent, ItemPart, ItemStack,
     LevelRef, LivingEntityUseItemFinishEvent, LivingEntityUseItemStartEvent, LivingRef,
     LootTableLoadEvent, MenuClosedEvent, PayloadId, PlayerLoggedInEvent, PlayerRef, RegisterSelectItemModelPropertyEvent, Registrar, RegistrationContext,
-    RightClickBlockEvent, ServerHost, ServerTickEvent, SoundSource, SubmitCustomGeometryEvent,
+    RightClickBlockEvent, ServerHost, ServerTickEvent, SettingChangedEvent, SoundSource, SubmitCustomGeometryEvent,
     Tag, Text, ToClient, TooltipEvent, UseAnimation, UseAnimationEvent, UseDurationEvent, UseOnEvent,
 };
 use liquid::{DUST, LIQUID, OreType};
@@ -38,12 +39,7 @@ const TAB: &str = "ore_detector_reborn:ore_detector";
 const GOGGLES: &str = "ore_detector_reborn:goggles";
 /// The head's place among the inventory's slots.
 const HEAD_SLOT: u32 = 39;
-const COOLDOWN_TICKS: i32 = 100;
-const SOUND_VOLUME: f32 = 0.4;
-const SEARCHED_TICKS: i32 = 2 * 20;
-const FOUND_TICKS: i32 = 12 * 20;
-const HASTE_TICKS: i32 = 12 * 20;
-const NAUSEA_TICKS: i32 = 10 * 20;
+const SECOND: i32 = 20;
 /// How far past the beam's reach the player may go before the highlight drops.
 const LEAVE_MARGIN: i32 = 12;
 
@@ -68,6 +64,7 @@ struct OreDetector;
 #[mod_api::horizon_mod]
 impl Hooks for OreDetector {
     fn register(&self, registrar: &mut dyn Registrar, _: &RegistrationContext) {
+        settings::register(registrar);
         let detector = registrar.item_key(DETECTOR);
         registrar.item_part(detector, Detector);
         let goggles = registrar.item_key(GOGGLES);
@@ -160,6 +157,7 @@ impl Hooks for OreDetector {
     }
 
     fn server_tick(&self, host: &mut dyn ServerHost, _: &mut ServerTickEvent<'_>) {
+        settings::load(&*host);
         grinder::tick(host);
     }
 
@@ -193,6 +191,7 @@ impl Hooks for OreDetector {
 
     fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
         let host: &dyn ClientHost = host;
+        settings::load(host);
         let wearer = host.local_player().and_then(|player| {
             Some(Wearer {
                 now: host.client_session().client_level()?.game_time(host)?,
@@ -204,6 +203,10 @@ impl Hooks for OreDetector {
         if let Some(wearer) = wearer {
             highlight().tick(&wearer);
         }
+    }
+
+    fn setting_changed(&self, host: &mut dyn ClientHost, _: &mut SettingChangedEvent<'_>) {
+        settings::read(&*host);
     }
 
     fn client_player_logging_out(
@@ -369,16 +372,21 @@ fn use_detector(
         true => "ore_detector_reborn:not_found",
         false => "ore_detector_reborn:found",
     };
+    let volume = settings::SOUND_VOLUME.get() as f32 / 100.0;
     if let Some(at) = player.entity().position(host) {
-        level.play_sound(host, sound, at, SoundSource::Players, SOUND_VOLUME, 1.0);
+        level.play_sound(host, sound, at, SoundSource::Players, volume, 1.0);
     }
-    player.set_item_cooldown(host, DETECTOR, COOLDOWN_TICKS);
+    player.set_item_cooldown(host, DETECTOR, settings::COOLDOWN_TICKS.get());
 }
 
 /// Everybody sees the box that was searched, whatever was in it.
 fn show_searched(host: &mut dyn ServerHost, player: PlayerRef, event: &UseOnEvent<'_>, types: usize) {
+    let ticks = settings::VOLUME_SECONDS.get() * SECOND;
+    if ticks == 0 {
+        return;
+    }
     let (first, last) = scan::bounds(event.pos, event.face, types);
-    let searched = Searched { first: first.into(), last: last.into(), ticks: SEARCHED_TICKS };
+    let searched = Searched { first: first.into(), last: last.into(), ticks };
     if let Some(tokens) = TOKENS.get()
         && let Err(refusal) = tokens.searched.send(host, player, &searched)
     {
@@ -422,7 +430,7 @@ fn use_goggles(
     let found = Found {
         clicked: event.pos.into(),
         leave: reach + LEAVE_MARGIN,
-        ticks: FOUND_TICKS,
+        ticks: settings::HIGHLIGHT_SECONDS.get() * SECOND,
         ores: scan::nearest(ores, report, eye, highlight::MAX_BOXES),
     };
     if let Err(refusal) = tokens.found.send(host, player, &found) {
@@ -434,14 +442,17 @@ fn use_goggles(
     if written.is_err() || player.update_inventory_slot(host, HEAD_SLOT, goggles).is_err() {
         eprintln!("ore_detector_reborn: the strain could not be written");
     }
+    let [nausea, haste] = [&settings::NAUSEA_SECONDS, &settings::HASTE_SECONDS].map(|s| s.get() * SECOND);
     if strain.blocked(now) {
         // The scan that crosses the ceiling is still shown. It costs Nausea, and earns no Haste.
-        let nausea = ActiveEffect::new(tokens.nausea, NAUSEA_TICKS, 0, false, true, true);
-        living.add_effect(host, &nausea);
-    } else {
+        if nausea > 0 {
+            let nausea = ActiveEffect::new(tokens.nausea, nausea, 0, false, true, true);
+            living.add_effect(host, &nausea);
+        }
+    } else if haste > 0 {
         // Haste II for a tank with a single ore, Haste I otherwise.
         let amplifier = i32::from(types == 1);
-        let haste = ActiveEffect::new(tokens.haste, HASTE_TICKS, amplifier, true, true, true);
+        let haste = ActiveEffect::new(tokens.haste, haste, amplifier, true, true, true);
         living.add_effect(host, &haste);
     }
     false

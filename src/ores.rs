@@ -2,6 +2,8 @@
 // Portions descend from Ore Detector by restonic4, MIT licensed. See NOTICE.
 //! The ores the mod knows: the blocks that count as each, what grinds into its dust, and its colour.
 
+use crate::settings::BOTTLE_YIELD;
+
 pub struct Ore {
     pub name: &'static str,
     pub colour: u32,
@@ -68,7 +70,7 @@ pub fn colour_of(name: &str) -> u32 {
 }
 
 pub fn bottle_of(name: &str) -> u32 {
-    named(name).map_or(OTHER_BOTTLE, |ore| ore.bottle)
+    BOTTLE_YIELD.percent_of(named(name).map_or(OTHER_BOTTLE, |ore| ore.bottle))
 }
 
 #[cfg(test)]

@@ -5,7 +5,7 @@ Start the game first, with a control socket, then:
 
 `floor` scans down in survival, `rest` is every other scan, `goggles` their rules, `drawing` counts
 coloured pixels in screenshots (needs Pillow and a 1280x720 window), `liquid` pours, `grinder` grinds, `chamber` brews,
-`cauldron` drains, `anvil` repairs, `data` rolls loot and reads recipes. All when none is named. Parts can run
+`cauldron` drains, `anvil` repairs, `data` rolls loot and reads recipes, `settings` moves the sliders. All when none is named. Parts can run
 at the same time in clients of their own.
 """
 import json
@@ -14,9 +14,10 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 CTL, SOCKET = sys.argv[1:3]
-PARTS = sys.argv[3:] or ['floor', 'rest', 'goggles', 'drawing', 'liquid', 'textures', 'grinder', 'chamber', 'cauldron', 'anvil', 'data']
+PARTS = sys.argv[3:] or ['floor', 'rest', 'goggles', 'drawing', 'liquid', 'textures', 'grinder', 'chamber', 'cauldron', 'anvil', 'data', 'settings']
 DETECTOR = 'ore_detector_reborn:ore_detector'
 GOGGLES = 'ore_detector_reborn:goggles'
 TANK = 'ore_detector_reborn:ore_tank'
@@ -559,6 +560,74 @@ if 'data' in PARTS:
     ctl('wait', 3)
     check('data: the powder advancement was already earned', "Couldn't grant" in ctl('messages', 1)['chat'][0], True)
     run('gamerule send_command_feedback false')
+
+def widgets():
+    time.sleep(0.3)  # `wait` counts ticks, and there are none while the options are open.
+    return {w['id']: w for w in ctl('ui')['widgets'] if w['kind'] == 'slider'}
+
+
+def settings(**wanted):
+    """Move the sliders whose ids start with these names, as a player would, to these numbers."""
+    ctl('options', 'mods')
+    time.sleep(0.3)
+    ctl('click', 'ore-detector-reborn')
+    time.sleep(0.3)
+    ctl('click', 'config')
+    shown = {}
+    for scroll in range(4):
+        page = widgets()
+        shown.update({name: w['label'] for name, w in page.items()})
+        for name, (number, share) in list(wanted.items()):
+            for slider, w in page.items():
+                same = slider == name.replace('_', '-') or name != 'goggle_strain' and slider.startswith(name.replace('_', '-'))
+                if same and w['bounds'][1] < 190 and name in wanted:
+                    ctl('set', slider, share)
+                    time.sleep(0.15)
+                    label = widgets()[slider]['label']
+                    if not label.endswith(': %d' % number):
+                        raise SystemExit('%s: wanted %d' % (label, number))
+                    wanted.pop(name, None)
+        ctl('scroll-at', 200, 120, -3)
+    ctl('click', 'done')
+    for _ in range(4):
+        if ctl('screen')['screen'] == 'playing':
+            break
+        ctl('key', 'esc', 'tap')
+        time.sleep(0.3)
+    if wanted:
+        raise SystemExit('no slider for %s' % ', '.join(wanted))
+    return shown
+
+
+if 'settings' in PARTS:
+    run('tick rate 20', 'gamemode survival', 'tp @s 0.5 201 0.5', 'clear @s')
+    labels = settings(scan_reach=(4, 0), scan_cooldown=(0, 0), haste=(0, 0), attunement=(200, 175 / 375),
+                      pour_and_drain=(400, 1), scan_area=(0, 0), goggle_strain_2=(25, 1), goggle_strain=(0, 0))
+    check('settings: eleven, all with a text', (len(labels), [t for t in labels.values() if 'setting.' in t]), (11, []))
+    run('clear @s', 'item replace entity @s weapon.mainhand with %s[%s={iron:100}]' % (DETECTOR, TANK),
+        'item replace entity @s armor.head with ' + GOGGLES)
+    ctl('wait', 5)
+    ctl('interact', *TOP)
+    ctl('wait', 5)
+    # The iron lies 20 blocks down and more: out of a shorter reach.
+    check('settings: a shorter reach', (bar(), held()), ('Nothing detected', (999, 'iron:100')))
+    run('setblock 0 195 0 iron_ore')
+    ctl('wait', 3)
+    ctl('interact', *TOP)
+    ctl('wait', 5)
+    check('settings: no cooldown', (bar(), held()), ('Detected 1 Iron Ore nearby', (998, 'iron:99')))
+    check('settings: more strain, no Haste', worn(), (499, 25, {}))
+    run('item replace entity @s armor.head with %s[ore_detector_reborn:strain={value:90,updated_at:99999999L}]' % GOGGLES)
+    ctl('wait', 3)
+    ctl('interact', *TOP)
+    ctl('wait', 5)
+    check('settings: no Nausea', worn()[1:], (115, {}))
+    run('setblock 0 195 0 stone')
+    pour('settings: a bottle holds twice as much, and pours fast', 'coal', 1, '', 1, ({'glass_bottle': 1}, 'coal:330'))
+    settings(scan_reach=(8, 1), scan_cooldown=(100, 0.5), haste=(12, 0.4), attunement=(100, 0.2), pour_and_drain=(100, 0.2),
+             scan_area=(2, 0.2), goggle_strain_2=(20, 0.75), goggle_strain=(10, 2 / 3))
+    look('settings: back to the defaults', 'iron:100', (490, 20, {'haste': 1}))
+    run('clear @s')
 
 run('tick rate 20')
 print('%d failed%s' % (len(failed), ': ' + ', '.join(failed) if failed else ''))

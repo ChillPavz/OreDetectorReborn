@@ -9,7 +9,7 @@ use mod_api::{
 };
 
 use crate::tank::{OreTank, Tank};
-use crate::{DETECTOR, ores, words};
+use crate::{DETECTOR, ores, settings, words};
 
 pub const DUST: &str = "ore_detector_reborn:crushed_ore";
 pub const LIQUID: &str = "ore_detector_reborn:attunement_liquid";
@@ -53,7 +53,8 @@ pub fn stack_of(host: &dyn Host, item: &str, ore: &str, count: u32) -> Option<It
 pub fn flow_ticks(millibuckets: u32) -> i32 {
     const LEAST: u32 = 6;
     const FULL_BOTTLE: u32 = 32;
-    (LEAST + millibuckets * (FULL_BOTTLE - LEAST) / 165) as i32
+    let ticks = LEAST + millibuckets * (FULL_BOTTLE - LEAST) / 165;
+    settings::POUR_SPEED.at_speed(ticks as i32)
 }
 
 pub struct Dust;

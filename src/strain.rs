@@ -4,10 +4,9 @@
 //! the ceiling the goggles refuse until it has dropped below again.
 use mod_api::{Component, Tag};
 
+use crate::settings::{STRAIN_DECAY_TICKS, STRAIN_PER_SCAN};
+
 pub const MAX: i32 = 100;
-const PER_SCAN: i32 = 20;
-/// Ticks for one point to bleed off.
-const DECAY_TICKS: i64 = 10;
 
 /// The value as it was at `updated_at`. The decay is worked out on reading, so nothing has to tick.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -18,7 +17,7 @@ pub struct Strain {
 
 impl Strain {
     pub fn at(self, now: i64) -> i32 {
-        let decayed = now.saturating_sub(self.updated_at).max(0) / DECAY_TICKS;
+        let decayed = now.saturating_sub(self.updated_at).max(0) / i64::from(STRAIN_DECAY_TICKS.get());
         (i64::from(self.value) - decayed).max(0) as i32
     }
 
@@ -28,7 +27,7 @@ impl Strain {
 
     /// With one more highlight added.
     pub fn plus_scan(self, now: i64) -> Self {
-        Self { value: self.at(now) + PER_SCAN, updated_at: now }
+        Self { value: self.at(now) + STRAIN_PER_SCAN.get(), updated_at: now }
     }
 }
 
@@ -53,7 +52,7 @@ impl Component for StrainComponent {
             _ => None,
         };
         // A value written by hand is held to what scans can reach.
-        let value = number("value")?.clamp(0, i64::from(MAX + PER_SCAN)) as i32;
+        let value = number("value")?.clamp(0, i64::from(MAX + STRAIN_PER_SCAN.get())) as i32;
         Some(Strain { value, updated_at: number("updated_at")? })
     }
 
