@@ -1,7 +1,7 @@
 // Copyright (c) 2026 chillpavz. SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0
 // Portions descend from Ore Detector by restonic4, MIT licensed. See NOTICE.
 //! What a scan looks at and what it costs. No game calls, so all of it is unit tested.
-use crate::highlight::{Block, Ore, distance_squared};
+use crate::highlight::{BlockAt, Ore, distance_squared};
 use crate::settings;
 use crate::tank::Tank;
 
@@ -65,7 +65,7 @@ pub fn nearest(ores: &[(Pos, &'static str)], report: &Report, eye: [f64; 3], mos
     });
     for (pos, ore) in paid.take(most) {
         match shown.iter_mut().find(|group| group.name == ore) {
-            Some(group) => group.blocks.push(Block::from(pos)),
+            Some(group) => group.blocks.push(BlockAt::from(pos)),
             None => shown.push(Ore { name: ore.into(), blocks: vec![pos.into()] }),
         }
     }

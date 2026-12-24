@@ -9,7 +9,7 @@ use mod_api::{
     BlockEntityTickReply, BlockEntityTicksEvent, BlockMetadata, BlockPart, BlockUpdateFlags,
     CanPlaceItemEvent, ClientHost, Component, Compound, Flow, GuiDraw, Host, HostBlockStates,
     Identifier, InteractionResult, ItemKey, ItemStack, MenuPart, MenuQuickMoveEvent, MenuSlotRulesEvent, ModContainer,
-    ParticleKey, ParticleOptions, Registrar, Screen, ScreenDrawV2Event, ScreenEvent, ScreenSlot,
+    ParticleKey, ParticleOptions, Registrar, Screen, ScreenDrawV2Event, ScreenEvent,
     ServerHost, Tag, Text, UseWithoutItemEvent,
 };
 
@@ -180,7 +180,6 @@ pub fn register(registrar: &mut dyn Registrar) {
         inputs: all.clone(),
         outputs: all,
         menu: Some(CHAMBER.into()),
-        facing: None,
     });
     let kind = registrar.block_entity_type(CHAMBER).blocks(&[CHAMBER]).build();
     if let Err(refusal) = registrar.block_entity_part(&kind, Chamber) {
@@ -278,11 +277,10 @@ impl BlockEntityPart for Chamber {
 
     fn screen(&self, _: &dyn Host, _: &mut ScreenEvent<'_>) -> Option<Screen> {
         let places = [[56.0, 51.0], [79.0, 58.0], [102.0, 51.0], [79.0, 17.0], [17.0, 17.0]];
-        let slot = |position| Some(ScreenSlot { position, no_item_icon: None });
         Some(Screen {
             width: 176.0,
             height: 166.0,
-            slots: places.map(slot).to_vec(),
+            slots: places.map(Some).to_vec(),
             inventory_y: 84.0,
             inventory_x: 8.0,
             own_background: true,

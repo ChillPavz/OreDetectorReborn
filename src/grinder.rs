@@ -13,7 +13,7 @@ use mod_api::{
     Holder, Host, HostSide, HostTransaction, ITEM_ITEMS, ITEM_STACKS, Identifier,
     InteractionResult, ItemPlace, ItemResource, ItemStack, LoopContext, MenuPart, MenuReplace,
     MenuScreenDrawEvent, MenuScreenEvent, MenuSlotPlace, MenuSlotRulesEvent, PlaceProvider, PlayerRef, Registrar, ResourceHandler,
-    RightClickBlockEvent, Screen, ScreenSlot, ServerHost, SoundSource, StackList, Text,
+    RightClickBlockEvent, Screen, ServerHost, SoundSource, StackList, Text,
     Transaction,
 };
 
@@ -377,7 +377,7 @@ impl MenuPart for Grinder {
     }
 
     fn menu_screen(&self, _: &dyn ClientHost, _: &mut MenuScreenEvent<'_>) -> Option<Screen> {
-        let slot = |x| Some(ScreenSlot { position: [x, 32.0], no_item_icon: None });
+        let slot = |x| Some([x, 32.0]);
         Some(Screen {
             width: 176.0,
             height: 166.0,

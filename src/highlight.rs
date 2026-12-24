@@ -23,19 +23,19 @@ const PADDING: f64 = 0.02;
 pub const MAX_BOXES: usize = 340;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PayloadCodec)]
-pub struct Block {
+pub struct BlockAt {
     pub x: i32,
     pub y: i32,
     pub z: i32,
 }
 
-impl From<[i32; 3]> for Block {
+impl From<[i32; 3]> for BlockAt {
     fn from([x, y, z]: [i32; 3]) -> Self {
         Self { x, y, z }
     }
 }
 
-impl Block {
+impl BlockAt {
     fn corner(self) -> [f64; 3] {
         [self.x, self.y, self.z].map(f64::from)
     }
@@ -44,21 +44,21 @@ impl Block {
 /// The box a scan searched, by its first and last block.
 #[derive(Clone, Debug, PayloadCodec)]
 pub struct Searched {
-    pub first: Block,
-    pub last: Block,
+    pub first: BlockAt,
+    pub last: BlockAt,
     pub ticks: i32,
 }
 
 #[derive(Clone, Debug, PayloadCodec)]
 pub struct Ore {
     pub name: String,
-    pub blocks: Vec<Block>,
+    pub blocks: Vec<BlockAt>,
 }
 
 /// The ore blocks a scan reported.
 #[derive(Clone, Debug, PayloadCodec)]
 pub struct Found {
-    pub clicked: Block,
+    pub clicked: BlockAt,
     /// How far from `clicked` the player may go before the highlight drops.
     pub leave: i32,
     pub ticks: i32,
@@ -208,10 +208,10 @@ mod tests {
 
     fn shown() -> Highlight {
         let mut highlight = Highlight::new();
-        let block = Block { x: 0, y: 0, z: 0 };
-        let gold = Ore { name: "gold".into(), blocks: vec![block, Block { x: 4, ..block }] };
+        let block = BlockAt { x: 0, y: 0, z: 0 };
+        let gold = Ore { name: "gold".into(), blocks: vec![block, BlockAt { x: 4, ..block }] };
         highlight.show_found(Found { clicked: block, leave: 10, ticks: 240, ores: vec![gold] });
-        highlight.show_searched(Searched { first: block, last: Block { x: 2, y: 3, z: 4 }, ticks: 40 });
+        highlight.show_searched(Searched { first: block, last: BlockAt { x: 2, y: 3, z: 4 }, ticks: 40 });
         highlight.tick(&wearer(100));
         highlight
     }

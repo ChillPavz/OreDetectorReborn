@@ -27,7 +27,7 @@ use mod_api::{
     LevelRef, LivingEntityUseItemFinishEvent, LivingEntityUseItemStartEvent, LivingRef,
     LootTableLoadEvent, MenuClosedEvent, PayloadId, PlayerLoggedInEvent, PlayerRef, RegisterSelectItemModelPropertyEvent, Registrar, RegistrationContext,
     RightClickBlockEvent, ServerHost, ServerTickEvent, SettingChangedEvent, SoundSource, SubmitCustomGeometryEvent,
-    Tag, Text, ToClient, TooltipEvent, UseAnimation, UseAnimationEvent, UseDurationEvent, UseOnEvent,
+    Tag, Text, ToClient, TooltipEvent, UseAnimation, UseAnimationV2Event, UseDurationEvent, UseOnEvent,
 };
 use liquid::{DUST, LIQUID, OreType};
 use scan::Pos;
@@ -289,7 +289,7 @@ impl ItemPart for Detector {
         }
     }
 
-    fn use_animation(&self, _: &dyn Host, event: &mut UseAnimationEvent<'_>) {
+    fn use_animation_v2(&self, _: &dyn Host, event: &mut UseAnimationV2Event<'_>) {
         *event.animation = UseAnimation::Bow;
     }
 

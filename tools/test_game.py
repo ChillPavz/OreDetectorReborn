@@ -166,7 +166,9 @@ def scan(name, tank, click, want_bar, want_held, extra='', reset=True):
 ctl('wait-ready', 60)
 ctl('select', 1)
 # Chat lines would lie over the detector's message in the screenshots.
-run('difficulty peaceful', 'gamerule send_command_feedback false', 'tick rate 60', 'gamemode creative', 'fill -3 199 -3 3 199 3 stone', 'tp @s 0.5 202 0.5')
+run('difficulty peaceful', 'gamerule send_command_feedback false', 'tick rate 60', 'gamemode creative', 'tp @s 0.5 202 0.5')
+ctl('wait-for', 'loaded', '--timeout', 30)  # Nothing can be placed in a chunk that is not there yet.
+run('fill -3 199 -3 3 199 3 stone', 'tp @s 0.5 202 0.5')
 ctl('wait', 30)
 run('fill -9 170 -9 9 200 9 stone', 'fill -1 180 -1 1 180 1 iron_ore', 'setblock 0 177 0 iron_ore',
     'setblock 0 176 0 iron_ore', 'setblock 2 190 0 iron_ore', 'setblock 1 200 1 deepslate_coal_ore',
@@ -176,8 +178,10 @@ run('fill -9 170 -9 9 200 9 stone', 'fill -1 180 -1 1 180 1 iron_ore', 'setblock
 TOP = (0, 200, 0, 'up')
 
 if 'floor' in PARTS:
+    run('tick rate 20')  # At 60 the cooldown can be over before a busy computer scans again.
     scan('one ore, 24 down, 3 wide', 'iron:100', TOP, 'Detected 10 Iron Ore nearby', (999, 'iron:90'))
     scan('again during the cooldown', '', TOP, 'Detected 10 Iron Ore nearby', (999, 'iron:90'), reset=False)
+    run('tick rate 60')
     scan('two ores, 16 down, 5 wide', 'iron:100,coal:9', TOP, 'Detected 1 Coal Ore, 1 Iron Ore nearby', (999, 'coal:8,iron:99'))
     scan('three ores, 8 down, 7 wide', 'iron:5,coal:9,gold:7', TOP, 'Detected 1 Coal Ore, 1 Gold Ore nearby', (999, 'coal:8,gold:6,iron:5'))
     scan('nothing found still wears', 'diamond:3', TOP, 'Nothing detected', (999, 'diamond:3'))
@@ -544,7 +548,7 @@ if 'data' in PARTS:
                           ('wind_charge', 'breeze_powder', 'goggles', 'ore_detector', 'resonance_chamber')]):
         run('recipe take @s *', 'recipe give @s ' + recipe)
         ctl('wait', 3)
-        check('data: recipe ' + recipe, 'Unknown recipe' not in ctl('messages', 1)['chat'][0], known)
+        check('data: recipe ' + recipe, 'Unlocked' in ctl('messages', 1)['chat'][0], known)
     run('gamerule send_command_feedback false', 'clear @s', 'advancement revoke @s everything',
         'give @s minecraft:gunpowder', 'give @s ore_detector_reborn:breeze_powder', 'give @s clay_ball')
     ctl('open-inventory')

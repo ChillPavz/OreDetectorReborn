@@ -5,7 +5,7 @@
 use mod_api::{
     ClientHost, Component, EquipmentSlot, Hand, Host, HostSide, Identifier, ItemNameEvent,
     ItemPart, ItemStack, LivingEntityUseItemFinishEvent, LivingEntityUseItemStartEvent, LivingRef,
-    PlayerRef, SoundSource, Tag, UseAnimation, UseAnimationEvent, UseDurationEvent,
+    PlayerRef, SoundSource, Tag, UseAnimation, UseAnimationV2Event, UseDurationEvent,
 };
 
 use crate::tank::{OreTank, Tank};
@@ -85,7 +85,7 @@ impl ItemPart for Liquid {
         }
     }
 
-    fn use_animation(&self, _: &dyn Host, event: &mut UseAnimationEvent<'_>) {
+    fn use_animation_v2(&self, _: &dyn Host, event: &mut UseAnimationV2Event<'_>) {
         *event.animation = UseAnimation::Bow;
     }
 }
