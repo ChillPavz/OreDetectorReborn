@@ -26,6 +26,7 @@ material below remains available under MIT from its own author.
 
       * The detector item texture is a recolour of his original texture, so it is a
         derivative work of an MIT licensed asset.
+      * The detector's two sounds, found.ogg and not_found.ogg, are the original mod's files, unchanged.
       * Parts of the scanning behaviour descend from the original mod's design and
         from the ported code that implemented it.
 
