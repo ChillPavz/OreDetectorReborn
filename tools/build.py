@@ -172,6 +172,11 @@ def game_data():
     return found
 
 
+# The project's head has its eyes where Steve has them. A pixel lower, the visor still covers those, and
+# the eyes of skins that have them further down.
+LOWER = 1
+
+
 def worn_goggles(project):
     """The model on the head, out of the Blockbench project: its exported boxes, UV in sixteenths of the texture."""
     project = json.loads(project)
@@ -185,7 +190,8 @@ def worn_goggles(project):
             raise SystemExit('goggles: "%s" is turned or inflated, which is not read yet' % e['name'])
         faces = {side: {'uv': [round(v * u, 4) for v, u in zip(f['uv'], unit)], 'texture': '#0', **({'rotation': f['rotation']} if f.get('rotation') else {})}
                  for side, f in e['faces'].items() if f.get('texture') is not None}
-        boxes.append({'name': e['name'], 'from': e['from'], 'to': e['to'], 'faces': faces})
+        low, high = ([x, round(y - LOWER, 4), z] for x, y, z in (e['from'], e['to']))
+        boxes.append({'name': e['name'], 'from': low, 'to': high, 'faces': faces})
     texture = 'ore_detector_reborn:item/goggles_worn'
     model = {'textures': {'0': texture, 'particle': texture}, 'elements': boxes, 'display': project['display']}
     return (json.dumps(model, indent=2) + '\n').encode()

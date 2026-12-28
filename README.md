@@ -9,7 +9,7 @@ is on the `main` branch.
 | Horizon | Made for the 27 December 2026 nightly (`32847fd`), which plays Minecraft 26.4.1 |
 | Environment | Client and server |
 | Dependencies | None |
-| Licence | PolyForm Shield 1.0.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE) |
+| Licence | PolyForm Shield 1.0.0, with a written permission for Horizon, see [LICENSE](LICENSE), [GRANT.md](GRANT.md) and [NOTICE](NOTICE) |
 
 ## What it does
 
