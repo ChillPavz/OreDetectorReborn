@@ -247,6 +247,8 @@ def sync():
         write(name, data.replace(b'\r\n', b'\n') if name.endswith('.json') else data)
     goggles()
     write('lang/en_us.json', language())
+    with open(os.path.join(JAVA, 'shared', 'resources', 'ore_detector_reborn.png'), 'rb') as f:
+        write('icon.png', f.read(), MOD)
 
 
 def mod_tool():
