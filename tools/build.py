@@ -21,6 +21,8 @@ MOD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JAVA = os.path.join(os.path.dirname(MOD), 'ore_detector_reborn-monolith')
 SPACE = os.path.join('assets', 'ore_detector_reborn')
 GOGGLES = os.path.join(os.path.dirname(os.path.dirname(MOD)), 'Assets', 'Mods', 'Ore Detector', 'reborn', 'goggles 3d', 'latest')
+# The dusts and liquids of vanilla ores are taken from the art library, where they are newest.
+VANILLA_ART = os.path.join(os.path.dirname(os.path.dirname(MOD)), 'Assets', 'Mods', 'Ore Detector', 'reborn', 'ores', 'vanilla')
 ASSETS = os.path.join(MOD, SPACE)
 SHARED = os.path.join(JAVA, 'shared', 'resources', SPACE)
 ERA = os.path.join(JAVA, 'shared', 'eras', '1.21.11+26.x+26.4', 'common', 'resources', SPACE)
@@ -111,6 +113,13 @@ SETTINGS = {
 }
 
 
+OWN_SETTING_TEXTS = {
+    'setting.ore_detector_reborn.goggles_height': 'Goggles Height',
+    'setting.ore_detector_reborn.goggles_height.tooltip': 'Moves worn goggles up or down, in pixels of a skin, for skins with eyes higher '
+                                                          'or lower than Steve\'s. Only changes what you see.',
+}
+
+
 def setting_texts(java):
     texts = {}
     for key, option in SETTINGS.items():
@@ -119,6 +128,7 @@ def setting_texts(java):
         texts[label] = java[name]
         parts = [java[k] for k in (name + '.@Tooltip', name + '.@Tooltip[0]', name + '.@Tooltip[1]') if k in java]
         texts[label + '.tooltip'] = ' '.join(parts)
+    texts.update(OWN_SETTING_TEXTS)
     return texts
 
 
@@ -172,12 +182,16 @@ def game_data():
     return found
 
 
-# The project's head has its eyes where Steve has them. A pixel lower, the visor still covers those, and
-# the eyes of skins that have them further down.
-LOWER = 1
+# How far a player can move the goggles for their skin, in pixels. At 0 they sit on Steve's eyes, as in the
+# project. The same as in src/settings.rs.
+HEIGHTS = range(-3, 3)
 
 
-def worn_goggles(project):
+def worn_model(height):
+    return 'goggles_worn' + ('' if height == 0 else '_%s%d' % ('down' if height < 0 else 'up', abs(height)))
+
+
+def worn_goggles(project, height):
     """The model on the head, out of the Blockbench project: its exported boxes, UV in sixteenths of the texture."""
     project = json.loads(project)
     size = project['resolution']
@@ -190,7 +204,7 @@ def worn_goggles(project):
             raise SystemExit('goggles: "%s" is turned or inflated, which is not read yet' % e['name'])
         faces = {side: {'uv': [round(v * u, 4) for v, u in zip(f['uv'], unit)], 'texture': '#0', **({'rotation': f['rotation']} if f.get('rotation') else {})}
                  for side, f in e['faces'].items() if f.get('texture') is not None}
-        low, high = ([x, round(y - LOWER, 4), z] for x, y, z in (e['from'], e['to']))
+        low, high = ([x, round(y + height, 4), z] for x, y, z in (e['from'], e['to']))
         boxes.append({'name': e['name'], 'from': low, 'to': high, 'faces': faces})
     texture = 'ore_detector_reborn:item/goggles_worn'
     model = {'textures': {'0': texture, 'particle': texture}, 'elements': boxes, 'display': project['display']}
@@ -198,13 +212,21 @@ def worn_goggles(project):
 
 
 def goggles():
-    write('items/goggles.json', open(os.path.join(ERA, 'items', 'goggles.json'), 'rb').read().replace(b'\r\n', b'\n')
-          .replace(b'item/goggles_hidden', b'item/goggles_worn'))
+    with open(os.path.join(ERA, 'items', 'goggles.json'), encoding='utf-8') as f:
+        item = json.load(f)
+    head = item['model']['cases'][0]
+    if head['when'] != 'head' or not head['model']['model'].endswith('item/goggles_hidden'):
+        raise SystemExit('the Java item file no longer hides the goggles on the head')
+    model = lambda height: {'type': 'minecraft:model', 'model': 'ore_detector_reborn:item/' + worn_model(height)}
+    head['model'] = {'type': 'minecraft:select', 'property': 'ore_detector_reborn:goggles_height',
+                     'cases': [{'when': str(height), 'model': model(height)} for height in HEIGHTS if height], 'fallback': model(0)}
+    write('items/goggles.json', (json.dumps(item, indent=2) + '\n').encode())
     if not os.path.isdir(GOGGLES):
         print('no art library: the goggles stay as they are')
         return
     read = lambda name: open(os.path.join(GOGGLES, name), 'rb').read()
-    write('models/item/goggles_worn.json', worn_goggles(read('visor.bbmodel')))
+    for height in HEIGHTS:
+        write('models/item/%s.json' % worn_model(height), worn_goggles(read('visor.bbmodel'), height))
     write('textures/item/goggles_worn.png', read('visor.png'))
     write('textures/item/goggles.png', read('visor_icon.png'))
 
@@ -213,7 +235,11 @@ def sync():
     for name, data in sorted(game_data().items()):
         write(name, data, DATA)
     for folder, name in FILES:
-        with open(os.path.join(folder, *name.split('/')), 'rb') as f:
+        path = os.path.join(folder, *name.split('/'))
+        newer = os.path.join(VANILLA_ART, os.path.basename(name))
+        if name.startswith('textures/item/') and os.path.isfile(newer):
+            path = newer
+        with open(path, 'rb') as f:
             data = f.read()
         if name in ('items/attunement_liquid.json', 'items/crushed_ore.json'):
             data = by_own_property(data)

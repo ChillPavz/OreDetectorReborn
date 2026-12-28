@@ -9,7 +9,7 @@ is on the `main` branch.
 | Horizon | Made for the 27 December 2026 nightly (`32847fd`), which plays Minecraft 26.4.1 |
 | Environment | Client and server |
 | Dependencies | None |
-| Licence | PolyForm Shield 1.0.0, with a written permission for Horizon, see [LICENSE](LICENSE), [GRANT.md](GRANT.md) and [NOTICE](NOTICE) |
+| Licence | All Rights Reserved, with a written permission for Horizon, see [GRANT.md](GRANT.md) and [NOTICE](NOTICE) |
 
 ## What it does
 
@@ -26,7 +26,8 @@ do not allow mods that show ores: check their rules first.
 
 ## Settings
 
-Eleven settings in **Options > Mods > Ore Detector Reborn > Config**. In multiplayer the server's own
+Twelve settings in **Options > Mods > Ore Detector Reborn > Config**, one of them to move the goggles up or
+down on your skin. In multiplayer the server's own
 values count.
 
 ## Not in this edition

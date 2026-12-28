@@ -1,4 +1,4 @@
-// Copyright (c) 2026 chillpavz. SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0
+// Copyright (c) 2026 chillpavz. All rights reserved. See LICENSE.
 // Portions descend from Ore Detector by restonic4, MIT licensed. See NOTICE.
 //! What the last scan left on the screen: the outline of the box it searched, for everybody, and
 //! with the goggles on the ore blocks it reported. The client draws what the server sent and never

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 chillpavz. SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0
+// Copyright (c) 2026 chillpavz. All rights reserved. See LICENSE.
 // Portions descend from Ore Detector by restonic4, MIT licensed. See NOTICE.
 //! Crushed Ore and Attunement Liquid: one item each, whose ore is a component. Pouring a bottle
 //! (main hand) into the detector (off hand) is a hold, as long as the liquid that goes in.

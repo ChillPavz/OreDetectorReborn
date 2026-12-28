@@ -1,4 +1,4 @@
-// Copyright (c) 2026 chillpavz. SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0
+// Copyright (c) 2026 chillpavz. All rights reserved. See LICENSE.
 // Portions descend from Ore Detector by restonic4, MIT licensed. See NOTICE.
 //! The mod's options, on its page in Options > Mods: the Java edition's, with its limits and defaults.
 //! In multiplayer the server's own values decide what a scan does and costs.
@@ -59,7 +59,10 @@ pub static STRAIN_PER_SCAN: Setting = Setting::new("strain_per_scan", 5, 25, 1, 
 /// Ticks for one point of strain to bleed off.
 pub static STRAIN_DECAY_TICKS: Setting = Setting::new("strain_decay_ticks", 5, 100, 5, 10);
 
-static ALL: [&Setting; 11] = [
+/// Skin pixels up or down from Steve's eyes. Each player's own game decides how it draws goggles.
+pub static GOGGLES_HEIGHT: Setting = Setting::new("goggles_height", -3, 2, 1, 0);
+
+static ALL: [&Setting; 12] = [
     &REACH_STEP,
     &COOLDOWN_TICKS,
     &SOUND_VOLUME,
@@ -71,6 +74,7 @@ static ALL: [&Setting; 11] = [
     &NAUSEA_SECONDS,
     &STRAIN_PER_SCAN,
     &STRAIN_DECAY_TICKS,
+    &GOGGLES_HEIGHT,
 ];
 
 static LOADED: AtomicBool = AtomicBool::new(false);

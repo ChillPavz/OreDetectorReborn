@@ -629,7 +629,7 @@ if 'settings' in PARTS:
     run('tick rate 20', 'gamemode survival', 'tp @s 0.5 201 0.5', 'clear @s')
     labels = settings(scan_reach=(4, 0), scan_cooldown=(0, 0), haste=(0, 0), attunement=(200, 175 / 375),
                       pour_and_drain=(400, 1), scan_area=(0, 0), goggle_strain_2=(25, 1), goggle_strain=(0, 0))
-    check('settings: eleven, all with a text', (len(labels), [t for t in labels.values() if 'setting.' in t]), (11, []))
+    check('settings: twelve, all with a text', (len(labels), [t for t in labels.values() if 'setting.' in t]), (12, []))
     run('clear @s', 'item replace entity @s weapon.mainhand with %s[%s={iron:100}]' % (DETECTOR, TANK),
         'item replace entity @s armor.head with ' + GOGGLES)
     ctl('wait', 5)

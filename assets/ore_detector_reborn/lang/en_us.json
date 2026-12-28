@@ -110,5 +110,7 @@
   "setting.ore_detector_reborn.strain_per_scan": "Goggle strain: added per scan",
   "setting.ore_detector_reborn.strain_per_scan.tooltip": "Strain added each time the goggles show a scan, against a fixed ceiling of 100.",
   "setting.ore_detector_reborn.strain_decay_ticks": "Goggle strain: ticks per point recovered",
-  "setting.ore_detector_reborn.strain_decay_ticks.tooltip": "Ticks for one point of strain to bleed off. Higher recovers more slowly. Strain only rises while the amount added per scan beats what decays during the scan cooldown."
+  "setting.ore_detector_reborn.strain_decay_ticks.tooltip": "Ticks for one point of strain to bleed off. Higher recovers more slowly. Strain only rises while the amount added per scan beats what decays during the scan cooldown.",
+  "setting.ore_detector_reborn.goggles_height": "Goggles Height",
+  "setting.ore_detector_reborn.goggles_height.tooltip": "Moves worn goggles up or down, in pixels of a skin, for skins with eyes higher or lower than Steve's. Only changes what you see."
 }

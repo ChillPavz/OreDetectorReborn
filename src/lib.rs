@@ -1,4 +1,4 @@
-// Copyright (c) 2026 chillpavz. SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0
+// Copyright (c) 2026 chillpavz. All rights reserved. See LICENSE.
 // Portions descend from Ore Detector by restonic4, MIT licensed. See NOTICE.
 //! Ore Detector Reborn for Horizon: right-click a surface with the detector and it counts the
 //! ores behind it that its tank holds liquid for. With the goggles on, those blocks show through the
@@ -37,6 +37,8 @@ use tank::OreTank;
 const DETECTOR: &str = "ore_detector_reborn:ore_detector";
 const TAB: &str = "ore_detector_reborn:ore_detector";
 const GOGGLES: &str = "ore_detector_reborn:goggles";
+/// What the goggles' item file picks the worn model by.
+const GOGGLES_HEIGHT: &str = "ore_detector_reborn:goggles_height";
 /// The head's place among the inventory's slots.
 const HEAD_SLOT: u32 = 39;
 const SECOND: i32 = 20;
@@ -171,6 +173,7 @@ impl Hooks for OreDetector {
         event: &mut RegisterSelectItemModelPropertyEvent<'_>,
     ) {
         event.properties.push(OreType::ID.into());
+        event.properties.push(GOGGLES_HEIGHT.into());
     }
 
     fn item_model_select_property(
@@ -180,6 +183,8 @@ impl Hooks for OreDetector {
     ) {
         if event.property == OreType::ID {
             *event.value = event.stack.get(&OreType);
+        } else if event.property == GOGGLES_HEIGHT {
+            *event.value = Some(settings::GOGGLES_HEIGHT.get().to_string());
         }
     }
 

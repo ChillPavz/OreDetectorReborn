@@ -6,8 +6,49 @@
       {
         "when": "head",
         "model": {
-          "type": "minecraft:model",
-          "model": "ore_detector_reborn:item/goggles_worn"
+          "type": "minecraft:select",
+          "property": "ore_detector_reborn:goggles_height",
+          "cases": [
+            {
+              "when": "-3",
+              "model": {
+                "type": "minecraft:model",
+                "model": "ore_detector_reborn:item/goggles_worn_down3"
+              }
+            },
+            {
+              "when": "-2",
+              "model": {
+                "type": "minecraft:model",
+                "model": "ore_detector_reborn:item/goggles_worn_down2"
+              }
+            },
+            {
+              "when": "-1",
+              "model": {
+                "type": "minecraft:model",
+                "model": "ore_detector_reborn:item/goggles_worn_down1"
+              }
+            },
+            {
+              "when": "1",
+              "model": {
+                "type": "minecraft:model",
+                "model": "ore_detector_reborn:item/goggles_worn_up1"
+              }
+            },
+            {
+              "when": "2",
+              "model": {
+                "type": "minecraft:model",
+                "model": "ore_detector_reborn:item/goggles_worn_up2"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "ore_detector_reborn:item/goggles_worn"
+          }
         }
       }
     ],

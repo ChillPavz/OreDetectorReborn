@@ -1,4 +1,4 @@
-// Copyright (c) 2026 chillpavz. SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0
+// Copyright (c) 2026 chillpavz. All rights reserved. See LICENSE.
 // Portions descend from Ore Detector by restonic4, MIT licensed. See NOTICE.
 //! What Trial Chambers hold: each vanilla table named here also rolls one of the mod's own.
 use mod_api::LootTableLoadEvent;

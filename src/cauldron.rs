@@ -1,4 +1,4 @@
-// Copyright (c) 2026 chillpavz. SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0
+// Copyright (c) 2026 chillpavz. All rights reserved. See LICENSE.
 // Portions descend from Ore Detector by restonic4, MIT licensed. See NOTICE.
 //! Draining the detector into a cauldron: a hold, one ore at a time, the smallest charge first. The
 //! liquid forgets its ore on the way out, so one block holds any mix. A bucket empties that block,
