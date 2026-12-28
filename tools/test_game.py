@@ -3,7 +3,7 @@
 Start the game first, with a control socket, then:
     py -3 tools/test_game.py <horizon-ctl> <socket> [part ...]
 
-`floor` scans down in survival, `rest` is every other scan, `goggles` their rules, `drawing` counts
+`floor` scans down in survival, `rest` is every other scan, `goggles` their rules, `visor` their look on a head, `drawing` counts
 coloured pixels in screenshots (needs Pillow and a 1280x720 window), `liquid` pours, `grinder` grinds, `chamber` brews,
 `cauldron` drains, `anvil` repairs, `data` rolls loot and reads recipes, `settings` moves the sliders. All when none is named. Parts can run
 at the same time in clients of their own. `mods` only runs when named: it needs Vast Ores and blocks with the ids of
@@ -18,7 +18,7 @@ import tempfile
 import time
 
 CTL, SOCKET = sys.argv[1:3]
-PARTS = sys.argv[3:] or ['floor', 'rest', 'goggles', 'drawing', 'liquid', 'textures', 'grinder', 'chamber', 'cauldron', 'anvil', 'data', 'settings']
+PARTS = sys.argv[3:] or ['floor', 'rest', 'goggles', 'visor', 'drawing', 'liquid', 'textures', 'grinder', 'chamber', 'cauldron', 'anvil', 'data', 'settings']
 DETECTOR = 'ore_detector_reborn:ore_detector'
 GOGGLES = 'ore_detector_reborn:goggles'
 TANK = 'ore_detector_reborn:ore_tank'
@@ -285,6 +285,27 @@ if 'textures' in PARTS:
     check('textures: no ore', [seen[i, ''] == seen[i, 'iron'] for i in ('crushed_ore', 'attunement_liquid')], [True, True])
     ctl('select', 1)
     run('clear @s')
+
+if 'visor' in PARTS:
+    # On a head, from every side: what of the picture changes when a mannequin puts them on, and in which colours.
+    run('time set noon', 'gamemode spectator', 'fill -3 199 -3 3 205 3 air', 'fill -1 199 -1 1 199 1 white_concrete',
+        'kill @e[type=mannequin]', 'summon mannequin 0.5 200 0.5 {Rotation:[180f,0f],Tags:["visor"],immovable:true}')
+    seen = {}
+    for side, at in (('front', '0.5 200 -1.2 0 0'), ('back', '0.5 200 2.2 180 0'), ('left', '2.2 200 0.5 90 0'), ('right', '-1.2 200 0.5 -90 0')):
+        run('tp @s ' + at, 'item replace entity @e[tag=visor,limit=1] armor.head with air')
+        ctl('wait', 25)
+        bare = pixels_of((440, 160, 840, 560))
+        run('item replace entity @e[tag=visor,limit=1] armor.head with ' + GOGGLES)
+        ctl('wait', 25)
+        there = [p for b, p in zip(bare, pixels_of((440, 160, 840, 560))) if max(abs(x - y) for x, y in zip(b, p)) > 12]
+        missing = sum(r > 150 and b > 150 and g < 40 for r, g, b in there)
+        glass = sum(b - g > 15 and b > r > g - 12 for r, g, b in there)
+        seen[side] = len(there) > 1500, missing
+        print('     %s: %d pixels changed, %d in the pane\'s colours, %d as if a texture were missing' % (side, len(there), glass, missing))
+        if side == 'front':
+            check('visor: the pane is in front', glass > 1000, True)
+    check('visor: seen from every side, with its texture', seen, {side: (True, 0) for side in ('front', 'back', 'left', 'right')})
+    run('kill @e[type=mannequin]', 'clear @s')
 
 if 'grinder' in PARTS:
     run('tick rate 20', 'gamemode survival', 'tp @s 0.5 201 0.5', 'setblock 2 201 0 grindstone[face=floor]')

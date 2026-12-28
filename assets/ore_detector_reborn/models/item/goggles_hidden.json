@@ -1,7 +1,0 @@
-{
-  "comment": "Deliberately empty: the goggles are functional but not drawn on the head until a proper model sheet exists. No parent and no elements, so nothing is drawn. A particle texture is still required even with no faces, or the model loader logs a missing-texture warning on every resource reload.",
-  "textures": {
-    "particle": "ore_detector_reborn:item/goggles"
-  },
-  "elements": []
-}

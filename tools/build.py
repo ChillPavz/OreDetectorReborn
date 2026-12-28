@@ -3,7 +3,8 @@
 Nothing under assets/ is edited by hand: the models, textures, sounds and texts live in the Java repo
 (the `main` branch, checked out beside this folder) and are copied from there. So are the recipes,
 advancements and loot tables under data/; only data/ore_detector_reborn/horizon/ and the files
-named `wind_charge` belong to this edition.
+named `wind_charge` belong to this edition. The goggles' model and icon come from the art library;
+without it, the ones that are here stay.
 
 USAGE (from anywhere)
     py -3 tools/build.py              # copy, then build the .hmod and the local library
@@ -19,6 +20,7 @@ import sys
 MOD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JAVA = os.path.join(os.path.dirname(MOD), 'ore_detector_reborn-monolith')
 SPACE = os.path.join('assets', 'ore_detector_reborn')
+GOGGLES = os.path.join(os.path.dirname(os.path.dirname(MOD)), 'Assets', 'Mods', 'Ore Detector', 'reborn', 'goggles 3d', 'latest')
 ASSETS = os.path.join(MOD, SPACE)
 SHARED = os.path.join(JAVA, 'shared', 'resources', SPACE)
 ERA = os.path.join(JAVA, 'shared', 'eras', '1.21.11+26.x+26.4', 'common', 'resources', SPACE)
@@ -35,10 +37,7 @@ FILES = [
     (ERA, 'items/ore_detector.json'),
     (ERA, 'items/attunement_liquid.json'),
     (ERA, 'items/crushed_ore.json'),
-    (ERA, 'items/goggles.json'),
     (ERA, 'models/item/goggles.json'),
-    (ERA, 'models/item/goggles_hidden.json'),
-    (SHARED, 'textures/item/goggles.png'),
     (SHARED, 'models/item/ore_detector.json'),
     (SHARED, 'textures/item/ore_detector.png'),
     (ERA, 'items/breeze_crystals.json'),
@@ -173,6 +172,37 @@ def game_data():
     return found
 
 
+def worn_goggles(project):
+    """The model on the head, out of the Blockbench project: its exported boxes, UV in sixteenths of the texture."""
+    project = json.loads(project)
+    size = project['resolution']
+    unit = (16 / size['width'], 16 / size['height']) * 2
+    boxes = []
+    for e in project['elements']:
+        if e.get('export') is False:
+            continue
+        if any(e.get('rotation') or ()) or e.get('inflate'):
+            raise SystemExit('goggles: "%s" is turned or inflated, which is not read yet' % e['name'])
+        faces = {side: {'uv': [round(v * u, 4) for v, u in zip(f['uv'], unit)], 'texture': '#0', **({'rotation': f['rotation']} if f.get('rotation') else {})}
+                 for side, f in e['faces'].items() if f.get('texture') is not None}
+        boxes.append({'name': e['name'], 'from': e['from'], 'to': e['to'], 'faces': faces})
+    texture = 'ore_detector_reborn:item/goggles_worn'
+    model = {'textures': {'0': texture, 'particle': texture}, 'elements': boxes, 'display': project['display']}
+    return (json.dumps(model, indent=2) + '\n').encode()
+
+
+def goggles():
+    write('items/goggles.json', open(os.path.join(ERA, 'items', 'goggles.json'), 'rb').read().replace(b'\r\n', b'\n')
+          .replace(b'item/goggles_hidden', b'item/goggles_worn'))
+    if not os.path.isdir(GOGGLES):
+        print('no art library: the goggles stay as they are')
+        return
+    read = lambda name: open(os.path.join(GOGGLES, name), 'rb').read()
+    write('models/item/goggles_worn.json', worn_goggles(read('visor.bbmodel')))
+    write('textures/item/goggles_worn.png', read('visor.png'))
+    write('textures/item/goggles.png', read('visor_icon.png'))
+
+
 def sync():
     for name, data in sorted(game_data().items()):
         write(name, data, DATA)
@@ -183,6 +213,7 @@ def sync():
             data = by_own_property(data)
         # Git may check text out with either line ending; keep one.
         write(name, data.replace(b'\r\n', b'\n') if name.endswith('.json') else data)
+    goggles()
     write('lang/en_us.json', language())
 
 
