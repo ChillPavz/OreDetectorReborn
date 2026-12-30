@@ -1,0 +1,42 @@
+{
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "ore_detector_reborn:block/chamber_rod",
+    "glass": "ore_detector_reborn:block/chamber_hook"
+  },
+  "elements": [
+    {
+      "from": [
+        12,
+        8,
+        7.99
+      ],
+      "to": [
+        14,
+        12,
+        8.01
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            0,
+            0,
+            4
+          ],
+          "texture": "#glass"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            2,
+            4
+          ],
+          "texture": "#glass"
+        }
+      }
+    }
+  ]
+}

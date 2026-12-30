@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "ore_detector_reborn:item/nullified_bucket"
+    "layer0": "minecraft:item/water_bucket_ore_detector_reborn_nullified_bucket"
   }
 }

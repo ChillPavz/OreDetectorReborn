@@ -314,8 +314,11 @@ impl BlockEntityPart for Chamber {
         ];
         let fuel = gauge(number(1));
         if fuel > 0 {
-            let name = "ore_detector_reborn:textures/gui/sprites/container/resonance_chamber/fuel_length.png";
-            draws.push(texture(name, [60, 44], [fuel, 4], [0, 0], [18, 4]));
+            // From the top row down.
+            draws.extend((0..).zip([0xFFBF_AFC9, 0xFF95_8DD3, 0xFF61_71A4, 0xFF36_5883]).map(|(row, color)| {
+                let (x, y) = (x + 60, y + 44 + row);
+                Some(GuiDraw::Fill { x0: x, y0: y, x1: x + fuel, y1: y + 1, color })
+            }));
         }
         let left = number(0);
         let (arrow, bubbles) = (arrow(left), bubbles(left));

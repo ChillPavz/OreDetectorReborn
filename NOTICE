@@ -47,19 +47,17 @@ material below remains available under MIT from its own author.
         SOFTWARE.
 
 
-2. Minecraft assets (Mojang Studios)
-------------------------------------
+2. Minecraft (Mojang Studios)
+-----------------------------
 
-    Several textures in this project are redrawn or recoloured from vanilla Minecraft
-    art, which is the usual practice for a mod and is not claimed as original work:
+    This edition contains none of the game's textures or models, recoloured ones included.
 
-      * The ore dust textures derive from redstone dust.
-      * Breeze Shard, Breeze Crystals and Breeze Powder derive from prismarine and
-        blaze powder.
-      * The Resonance Chamber's block, item and interface textures are recolours of the
-        brewing stand.
-      * The models of the Resonance Chamber and the Resonance Cauldron derive from the
-        brewing stand's and the cauldron's.
-
-    These remain the property of Mojang Studios and are used under the terms that
-    apply to Minecraft mods.
+      * The ore dusts, the breeze items, the liquids' bottles, the Nullified Bucket and the
+        Resonance Chamber's item are the player's own textures in other colours: the mod
+        brings a table of colours, and the game applies it when it loads.
+      * The arms of the Resonance Chamber and the cauldron of the Resonance Cauldron are the
+        game's own models, by name. The stones of the chamber and the liquid in the cauldron
+        are the player's own textures, tinted by the mod.
+      * The screens show the game's own pictures, by name.
+      * The chamber's rod, the glass of its bottles, the fuel bar and the grinder's slots were
+        drawn for this mod.

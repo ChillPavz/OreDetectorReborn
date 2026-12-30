@@ -13,6 +13,7 @@ mod scan;
 mod settings;
 mod strain;
 mod tank;
+mod tints;
 mod words;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -64,6 +65,10 @@ struct OreDetector;
 
 #[mod_api::horizon_mod]
 impl Hooks for OreDetector {
+    fn register_block_tint_sources(&self, _: &RegistrationContext, event: &mut mod_api::RegisterBlockTintSourcesEvent<'_>) {
+        tints::register(event);
+    }
+
     fn register(&self, registrar: &mut dyn Registrar, _: &RegistrationContext) {
         settings::register(registrar);
         let detector = registrar.item_key(DETECTOR);

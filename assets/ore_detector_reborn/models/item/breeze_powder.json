@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "ore_detector_reborn:item/breeze_powder"
+    "layer0": "minecraft:item/blaze_powder_ore_detector_reborn_breeze_powder"
   }
 }

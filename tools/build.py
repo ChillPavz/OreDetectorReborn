@@ -11,11 +11,15 @@ USAGE (from anywhere)
     py -3 tools/build.py run -- ...   # copy, then any other mod tool command
     py -3 tools/build.py --sync       # copy only
 """
+import glob
+import io
 import json
 import os
 import shutil
 import subprocess
 import sys
+
+from PIL import Image
 
 MOD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JAVA = os.path.join(os.path.dirname(MOD), 'ore_detector_reborn-monolith')
@@ -47,30 +51,25 @@ FILES = [
     (ERA, 'items/breeze_shard.json'),
     (ERA, 'items/nullified_bucket.json'),
     (ERA, 'items/resonance_chamber.json'),
-    (SHARED, 'blockstates/nullified_cauldron.json'),
-    (SHARED, 'blockstates/resonance_chamber.json'),
-    (SHARED, 'textures/block/nullified_fluid_still.png'),
-    (SHARED, 'textures/block/nullified_fluid_still.png.mcmeta'),
-    (SHARED, 'textures/block/resonance_chamber.png'),
-    (SHARED, 'textures/block/resonance_chamber_base.png'),
-    (SHARED, 'textures/gui/container/grinder.png'),
-    (SHARED, 'textures/gui/sprites/container/resonance_chamber/fuel_length.png'),
     (SHARED, 'sounds.json'),
     (SHARED, 'sounds/found.ogg'),
     (SHARED, 'sounds/not_found.ogg'),
 ]
 
-FILES += [(SHARED, 'models/block/nullified_cauldron_level%d.json' % n) for n in range(1, 5)]
-FILES += [(SHARED, 'models/block/resonance_chamber%s.json' % part)
-          for part in ('', '_bottle0', '_bottle1', '_bottle2', '_empty0', '_empty1', '_empty2')]
-for item in ('breeze_crystals', 'breeze_powder', 'breeze_shard', 'nullified_bucket', 'resonance_chamber'):
-    FILES += [(SHARED, 'models/item/%s.json' % item), (SHARED, 'textures/item/%s.png' % item)]
-
+# Pictures of the Java edition that are pictures of the game in other colours. This edition ships none of the game's
+# pictures, recoloured ones included: it ships the colours, and the game puts them on the player's own picture
+# (`paletted_permutations`, as for armour trims). A name of ours, and the game's picture it is made from.
+RECOLOURED = {
+    'item/breeze_crystals': 'item/prismarine_crystals',
+    'item/breeze_powder': 'item/blaze_powder',
+    'item/breeze_shard': 'item/prismarine_shard',
+    'item/nullified_bucket': 'item/water_bucket',
+    'item/resonance_chamber': 'item/brewing_stand',
+}
 # The dust and the bottle of each ore, those of other mods' ores included: the item files name them.
-for folder in ('models/item', 'textures/item'):
-    names = os.listdir(os.path.join(SHARED, *folder.split('/')))
-    FILES += [(SHARED, folder + '/' + name) for name in sorted(names)
-              if name.rsplit('.', 1)[0].endswith(('_dust', '_resonance')) and 'tome' not in name]
+RECOLOURED.update((('item/' + name[:-len('.png')], 'item/redstone' if name.endswith('_dust.png') else 'item/potion_overlay')
+                   for name in sorted(os.listdir(os.path.join(SHARED, 'textures', 'item')))
+                   if name.endswith(('_dust.png', '_resonance.png')) and 'tome' not in name))
 
 # The texts this edition uses so far: whole groups, then single keys.
 TEXT_GROUPS = ('ore.', 'sounds.', 'advancements.', 'block.', 'item.ore_detector_reborn.breeze_', 'tooltip.ore_detector_reborn.nullified',
@@ -234,9 +233,184 @@ def goggles():
     write('textures/item/goggles.png', read('visor_icon.png'))
 
 
+def game_textures():
+    """The game's own pictures, as the Horizon launcher prepared them on this computer."""
+    versions = os.path.join(os.environ.get('APPDATA', ''), 'horizon-launcher', 'versions')
+    found = glob.glob(os.path.join(versions, 'nightly-*', '.local', 'horizon-client', '26.4.1', 'assets', 'minecraft', 'textures'))
+    if not found:
+        raise SystemExit('no prepared game of 26.4.1: play it once in the Horizon launcher')
+    return max(found)
+
+
+def picture(*path):
+    with Image.open(os.path.join(*path)) as image:
+        return image.convert('RGBA')
+
+
+def png(image):
+    out = io.BytesIO()
+    image.save(out, 'PNG', optimize=True)
+    return out.getvalue()
+
+
+def java_picture(name):
+    newer = os.path.join(VANILLA_ART, os.path.basename(name) + '.png')
+    if name.startswith('item/') and os.path.isfile(newer):
+        return picture(newer)
+    return picture(SHARED, 'textures', *(name + '.png').split('/'))
+
+
+def colours(name, base):
+    """Which colour of the game's picture becomes which of ours. It has to explain every pixel."""
+    ours, game = java_picture(name), picture(game_textures(), *(base + '.png').split('/'))
+    table = {}
+    for old, new in zip(game.getdata(), ours.getdata(), strict=True):
+        if old[3] == 0 and new[3] == 0:
+            continue
+        if old[3] != new[3] or table.setdefault(old[:3], new[:3]) != new[:3]:
+            raise SystemExit('%s is more than %s in other colours' % (name, base))
+    return table
+
+
+def sprite(name):
+    """What the game calls a picture of `RECOLOURED` once it is made."""
+    return 'minecraft:%s_%s' % (RECOLOURED[name], suffix(name))
+
+
+def suffix(name):
+    return 'ore_detector_reborn_' + name.split('/')[1]
+
+
+def recoloured():
+    """The colour tables, and the atlas files that name them."""
+    tables = {name: colours(name, base) for name, base in RECOLOURED.items()}
+    sources = []
+    for base in sorted(set(RECOLOURED.values())):
+        names = [name for name, of in RECOLOURED.items() if of == base]
+        # Colours that never change are left out: the game keeps what no table names.
+        key = sorted({old for name in names for old, new in tables[name].items() if old != new})
+        folder = 'recolour/' + base.replace('/', '_')
+
+        def row(line):
+            image = Image.new('RGB', (len(line), 1))
+            image.putdata(line)
+            return png(image)
+
+        write('textures/palettes/%s/from.png' % folder, row(key))
+        for name in names:
+            write('textures/palettes/%s/%s.png' % (folder, name.split('/')[1]), row([tables[name][old] for old in key]))
+        sources.append({
+            'type': 'minecraft:paletted_permutations',
+            'textures': ['minecraft:' + base],
+            'palette_key': 'ore_detector_reborn:%s/from' % folder,
+            'permutations': {suffix(name): 'ore_detector_reborn:%s/%s' % (folder, name.split('/')[1]) for name in names},
+        })
+    write('atlases/items.json', as_json({'sources': sources}), os.path.join(MOD, 'assets', 'minecraft'))
+
+
+def as_json(value):
+    return (json.dumps(value, indent=2) + '\n').encode()
+
+
+def models():
+    for name in RECOLOURED:
+        if name.startswith('item/'):
+            layers = {'layer0': sprite(name)}
+            if name.endswith('_resonance'):
+                layers['layer1'] = 'minecraft:item/potion'
+            write('models/%s.json' % name, as_json({'parent': 'minecraft:item/generated', 'textures': layers}))
+    chamber()
+    # The game's own cauldron, and in it a surface of ours for each level: the game's water, tinted by src/tints.rs.
+    parts = [{'apply': {'model': 'minecraft:block/cauldron'}}]
+    for level in range(1, 5):
+        with open(os.path.join(SHARED, 'models', 'block', 'nullified_cauldron_level%d.json' % level), encoding='utf-8') as f:
+            surface = [e for e in json.load(f)['elements'] if any(face['texture'] == '#content' for face in e['faces'].values())]
+        name = 'block/nullified_cauldron_level%d' % level
+        write('models/%s.json' % name, as_json({
+            'ambientocclusion': False,
+            'textures': {'particle': 'minecraft:block/cauldron_side', 'content': 'minecraft:block/water_still'},
+            'elements': surface}))
+        parts.append({'when': {'level': str(level)}, 'apply': {'model': 'ore_detector_reborn:' + name}})
+    write('blockstates/nullified_cauldron.json', as_json({'multipart': parts}))
+
+
+# The Resonance Chamber in the world. Its arms, struts and bottles are the game's own models, by name; the stones
+# below are the game's picture, tinted by src/tints.rs. Ours are the rod and the glass, which are drawn here.
+COLOURS = {'c': '3c3c3c', 'd': '4d4d4d', 'e': '2f527f', 'g': '3e5e87', 'i': '576c9d', 'j': '6c76ab', 'k': '7a82c4', 'l': '958dd3',
+           'm': 'b5a5ca', 'n': 'bfafc9'}
+ROD = 'nm cc dc nm mn nl lm ml lk kl kj jk ij ji'
+# Laid over a bottle, and over the hook of an arm without one.
+GLASS = '...e. ...g. ..... .m.i. .nkj. ..k.. .l.k. .lk.. .gjg.'
+HOOK = 'e. g. i. i.'
+
+
+def drawn(name, art):
+    rows = art.split()
+    image = Image.new('RGBA', (16, 16))
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c != '.':
+                image.putpixel((x, y), (*bytes.fromhex(COLOURS[c]), 255))
+    write('textures/block/%s.png' % name, png(image))
+    return 'ore_detector_reborn:block/' + name
+
+
+def chamber():
+    rod, glass, hook = drawn('chamber_rod', ROD), drawn('chamber_glass', GLASS), drawn('chamber_hook', HOOK)
+    stone = 'minecraft:block/brewing_stand_base'
+    sides = ('north', 'south', 'east', 'west')
+    end = {'uv': [0, 3, 2, 5], 'texture': '#rod'}
+    boxes = [{'from': [7, 0, 7], 'to': [9, 14, 9],
+              'faces': {**{side: {'uv': [0, 0, 2, 14], 'texture': '#rod'} for side in sides}, 'up': end, 'down': end}}]
+    for x, z in ((9.25, 5.25), (1.25, 1.25), (1.25, 9.25)):
+        flat = {'uv': [x, z, x + 5.5, z + 5.5], 'texture': '#stone', 'tintindex': 0}
+        edge = {'uv': [x, 14, x + 5.5, 16], 'texture': '#stone', 'tintindex': 0}
+        boxes.append({'from': [x, 0, z], 'to': [x + 5.5, 2, z + 5.5],
+                      'faces': {**{side: edge for side in sides}, 'up': flat, 'down': {**flat, 'cullface': 'down'}}})
+    write('models/block/resonance_chamber.json', as_json({
+        'render_type': 'minecraft:cutout', 'textures': {'particle': rod, 'rod': rod, 'stone': stone}, 'elements': boxes}))
+    parts = [{'apply': {'model': 'ore_detector_reborn:block/resonance_chamber'}}]
+    # A hair in front of the game's arm on both sides. The first arm looks east, the others are turned as the game turns them.
+    near, far = 7.99, 8.01
+    turned = [None, {'origin': [8, 8, 8], 'axis': 'y', 'angle': -45}, {'origin': [8, 8, 8], 'axis': 'y', 'angle': 45}]
+    for arm, turn in enumerate(turned):
+        for full, texture, size, places in (('true', glass, (5, 9), (11, -0.41)), ('false', hook, (2, 4), (12, 1.59))):
+            x, (w, h) = places[turn is not None], size
+            there, back = [0, 0, w, h], [w, 0, 0, h]
+            mirrored = (full == 'true') == (turn is not None)
+            box = {'from': [x, 12 - h, near], 'to': [x + w, 12, far],
+                   'faces': {'north': {'uv': back if mirrored else there, 'texture': '#glass'},
+                             'south': {'uv': there if mirrored else back, 'texture': '#glass'}}}
+            if full == 'false':
+                box['faces']['north']['uv'], box['faces']['south']['uv'] = (back, there) if turn is None else (there, back)
+            if turn:
+                box['rotation'] = turn
+            name = 'block/resonance_chamber_%s%d' % ('glass' if full == 'true' else 'hook', arm)
+            write('models/%s.json' % name, as_json({
+                'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': {'particle': rod, 'glass': texture}, 'elements': [box]}))
+            when = {'has_bottle_%d' % arm: full}
+            parts.append({'when': when, 'apply': {'model': 'minecraft:block/brewing_stand_%s%d' % ('bottle' if full == 'true' else 'empty', arm)}})
+            parts.append({'when': when, 'apply': {'model': 'ore_detector_reborn:' + name}})
+    write('blockstates/resonance_chamber.json', as_json({'multipart': parts}))
+
+
+def grinder():
+    """Our part of the grinder's screen, to lie over the game's grindstone: our two slots, and plain grey over what is
+    not needed."""
+    ours, game = java_picture('gui/container/grinder'), picture(game_textures(), 'gui', 'container', 'grindstone.png')
+    only = [new if new != old else (0, 0, 0, 0) for old, new in zip(game.getdata(), ours.getdata(), strict=True)]
+    if sum(1 for pixel in only if pixel[3]) > 1200:
+        raise SystemExit("the grinder's screen is no longer the game's grindstone with a few things changed")
+    ours.putdata(only)
+    write('textures/gui/container/grinder_slots.png', png(ours))
+
+
 def sync():
     for name, data in sorted(game_data().items()):
         write(name, data, DATA)
+    recoloured()
+    models()
+    grinder()
     for folder, name in FILES:
         path = os.path.join(folder, *name.split('/'))
         newer = os.path.join(VANILLA_ART, os.path.basename(name))

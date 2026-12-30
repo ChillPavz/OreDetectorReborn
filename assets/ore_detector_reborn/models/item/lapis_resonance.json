@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "ore_detector_reborn:item/lapis_resonance",
+    "layer0": "minecraft:item/potion_overlay_ore_detector_reborn_lapis_resonance",
     "layer1": "minecraft:item/potion"
   }
 }

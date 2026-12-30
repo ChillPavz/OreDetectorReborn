@@ -1,0 +1,98 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/blaze_powder"
+      ],
+      "palette_key": "ore_detector_reborn:recolour/item_blaze_powder/from",
+      "permutations": {
+        "ore_detector_reborn_breeze_powder": "ore_detector_reborn:recolour/item_blaze_powder/breeze_powder"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/brewing_stand"
+      ],
+      "palette_key": "ore_detector_reborn:recolour/item_brewing_stand/from",
+      "permutations": {
+        "ore_detector_reborn_resonance_chamber": "ore_detector_reborn:recolour/item_brewing_stand/resonance_chamber"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/potion_overlay"
+      ],
+      "palette_key": "ore_detector_reborn:recolour/item_potion_overlay/from",
+      "permutations": {
+        "ore_detector_reborn_amethyst_resonance": "ore_detector_reborn:recolour/item_potion_overlay/amethyst_resonance",
+        "ore_detector_reborn_coal_resonance": "ore_detector_reborn:recolour/item_potion_overlay/coal_resonance",
+        "ore_detector_reborn_copper_resonance": "ore_detector_reborn:recolour/item_potion_overlay/copper_resonance",
+        "ore_detector_reborn_diamond_resonance": "ore_detector_reborn:recolour/item_potion_overlay/diamond_resonance",
+        "ore_detector_reborn_emerald_resonance": "ore_detector_reborn:recolour/item_potion_overlay/emerald_resonance",
+        "ore_detector_reborn_gold_resonance": "ore_detector_reborn:recolour/item_potion_overlay/gold_resonance",
+        "ore_detector_reborn_iron_resonance": "ore_detector_reborn:recolour/item_potion_overlay/iron_resonance",
+        "ore_detector_reborn_lapis_resonance": "ore_detector_reborn:recolour/item_potion_overlay/lapis_resonance",
+        "ore_detector_reborn_netherite_resonance": "ore_detector_reborn:recolour/item_potion_overlay/netherite_resonance",
+        "ore_detector_reborn_quartz_resonance": "ore_detector_reborn:recolour/item_potion_overlay/quartz_resonance",
+        "ore_detector_reborn_redstone_resonance": "ore_detector_reborn:recolour/item_potion_overlay/redstone_resonance",
+        "ore_detector_reborn_tin_resonance": "ore_detector_reborn:recolour/item_potion_overlay/tin_resonance",
+        "ore_detector_reborn_uraninite_resonance": "ore_detector_reborn:recolour/item_potion_overlay/uraninite_resonance",
+        "ore_detector_reborn_zinc_resonance": "ore_detector_reborn:recolour/item_potion_overlay/zinc_resonance"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/prismarine_crystals"
+      ],
+      "palette_key": "ore_detector_reborn:recolour/item_prismarine_crystals/from",
+      "permutations": {
+        "ore_detector_reborn_breeze_crystals": "ore_detector_reborn:recolour/item_prismarine_crystals/breeze_crystals"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/prismarine_shard"
+      ],
+      "palette_key": "ore_detector_reborn:recolour/item_prismarine_shard/from",
+      "permutations": {
+        "ore_detector_reborn_breeze_shard": "ore_detector_reborn:recolour/item_prismarine_shard/breeze_shard"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/redstone"
+      ],
+      "palette_key": "ore_detector_reborn:recolour/item_redstone/from",
+      "permutations": {
+        "ore_detector_reborn_amethyst_dust": "ore_detector_reborn:recolour/item_redstone/amethyst_dust",
+        "ore_detector_reborn_coal_dust": "ore_detector_reborn:recolour/item_redstone/coal_dust",
+        "ore_detector_reborn_copper_dust": "ore_detector_reborn:recolour/item_redstone/copper_dust",
+        "ore_detector_reborn_diamond_dust": "ore_detector_reborn:recolour/item_redstone/diamond_dust",
+        "ore_detector_reborn_emerald_dust": "ore_detector_reborn:recolour/item_redstone/emerald_dust",
+        "ore_detector_reborn_gold_dust": "ore_detector_reborn:recolour/item_redstone/gold_dust",
+        "ore_detector_reborn_iron_dust": "ore_detector_reborn:recolour/item_redstone/iron_dust",
+        "ore_detector_reborn_lapis_dust": "ore_detector_reborn:recolour/item_redstone/lapis_dust",
+        "ore_detector_reborn_netherite_dust": "ore_detector_reborn:recolour/item_redstone/netherite_dust",
+        "ore_detector_reborn_quartz_dust": "ore_detector_reborn:recolour/item_redstone/quartz_dust",
+        "ore_detector_reborn_uraninite_dust": "ore_detector_reborn:recolour/item_redstone/uraninite_dust",
+        "ore_detector_reborn_zinc_dust": "ore_detector_reborn:recolour/item_redstone/zinc_dust"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/water_bucket"
+      ],
+      "palette_key": "ore_detector_reborn:recolour/item_water_bucket/from",
+      "permutations": {
+        "ore_detector_reborn_nullified_bucket": "ore_detector_reborn:recolour/item_water_bucket/nullified_bucket"
+      }
+    }
+  ]
+}

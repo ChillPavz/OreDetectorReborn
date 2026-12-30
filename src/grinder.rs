@@ -389,10 +389,12 @@ impl MenuPart for Grinder {
     }
 
     fn menu_screen_draw(&self, _: &dyn ClientHost, event: &mut MenuScreenDrawEvent<'_>) {
-        let Ok(id) = Identifier::parse("ore_detector_reborn:textures/gui/container/grinder.png") else {
-            return;
-        };
-        let _ = event.draw.gui_paint_checked(&[GuiDraw::Texture {
+        // The game's grindstone, and over it our two slots.
+        let screens = [
+            "minecraft:textures/gui/container/grindstone.png",
+            "ore_detector_reborn:textures/gui/container/grinder_slots.png",
+        ];
+        let draws = screens.into_iter().filter_map(|name| Identifier::parse(name).ok()).map(|id| GuiDraw::Texture {
             id,
             x: event.origin[0] as i32,
             y: event.origin[1] as i32,
@@ -402,6 +404,7 @@ impl MenuPart for Grinder {
             src: [176, 166],
             tex: [256, 256],
             color: u32::MAX,
-        }]);
+        });
+        let _ = event.draw.gui_paint_checked(&draws.collect::<Vec<_>>());
     }
 }

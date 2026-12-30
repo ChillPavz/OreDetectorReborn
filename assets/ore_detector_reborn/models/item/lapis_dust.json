@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "ore_detector_reborn:item/lapis_dust"
+    "layer0": "minecraft:item/redstone_ore_detector_reborn_lapis_dust"
   }
 }

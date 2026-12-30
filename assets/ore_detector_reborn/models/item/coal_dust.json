@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "ore_detector_reborn:item/coal_dust"
+    "layer0": "minecraft:item/redstone_ore_detector_reborn_coal_dust"
   }
 }

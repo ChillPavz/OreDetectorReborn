@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "ore_detector_reborn:item/breeze_shard"
+    "layer0": "minecraft:item/prismarine_shard_ore_detector_reborn_breeze_shard"
   }
 }

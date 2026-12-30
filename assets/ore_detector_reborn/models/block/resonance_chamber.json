@@ -1,9 +1,9 @@
 {
   "render_type": "minecraft:cutout",
   "textures": {
-    "particle": "ore_detector_reborn:block/resonance_chamber",
-    "base": "ore_detector_reborn:block/resonance_chamber_base",
-    "stand": "ore_detector_reborn:block/resonance_chamber"
+    "particle": "ore_detector_reborn:block/chamber_rod",
+    "rod": "ore_detector_reborn:block/chamber_rod",
+    "stone": "minecraft:block/brewing_stand_base"
   },
   "elements": [
     {
@@ -18,266 +18,284 @@
         9
       ],
       "faces": {
-        "down": {
-          "uv": [
-            7,
-            7,
-            9,
-            9
-          ],
-          "texture": "#stand"
-        },
-        "up": {
-          "uv": [
-            7,
-            7,
-            9,
-            9
-          ],
-          "texture": "#stand"
-        },
         "north": {
           "uv": [
-            7,
+            0,
+            0,
             2,
-            9,
-            16
+            14
           ],
-          "texture": "#stand"
+          "texture": "#rod"
         },
         "south": {
           "uv": [
-            7,
+            0,
+            0,
             2,
-            9,
-            16
+            14
           ],
-          "texture": "#stand"
-        },
-        "west": {
-          "uv": [
-            7,
-            2,
-            9,
-            16
-          ],
-          "texture": "#stand"
+          "texture": "#rod"
         },
         "east": {
           "uv": [
-            7,
+            0,
+            0,
             2,
-            9,
-            16
+            14
           ],
-          "texture": "#stand"
+          "texture": "#rod"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            2,
+            14
+          ],
+          "texture": "#rod"
+        },
+        "up": {
+          "uv": [
+            0,
+            3,
+            2,
+            5
+          ],
+          "texture": "#rod"
+        },
+        "down": {
+          "uv": [
+            0,
+            3,
+            2,
+            5
+          ],
+          "texture": "#rod"
         }
       }
     },
     {
       "from": [
-        9,
+        9.25,
         0,
-        5
+        5.25
       ],
       "to": [
-        15,
+        14.75,
         2,
-        11
+        10.75
       ],
       "faces": {
-        "down": {
-          "uv": [
-            9,
-            5,
-            15,
-            11
-          ],
-          "texture": "#base",
-          "cullface": "down"
-        },
-        "up": {
-          "uv": [
-            9,
-            5,
-            15,
-            11
-          ],
-          "texture": "#base"
-        },
         "north": {
           "uv": [
-            9,
+            9.25,
             14,
-            15,
+            14.75,
             16
           ],
-          "texture": "#base"
+          "texture": "#stone",
+          "tintindex": 0
         },
         "south": {
           "uv": [
-            9,
+            9.25,
             14,
-            15,
+            14.75,
             16
           ],
-          "texture": "#base"
-        },
-        "west": {
-          "uv": [
-            5,
-            14,
-            11,
-            16
-          ],
-          "texture": "#base"
+          "texture": "#stone",
+          "tintindex": 0
         },
         "east": {
           "uv": [
-            5,
+            9.25,
             14,
-            11,
+            14.75,
             16
           ],
-          "texture": "#base"
+          "texture": "#stone",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            9.25,
+            14,
+            14.75,
+            16
+          ],
+          "texture": "#stone",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            9.25,
+            5.25,
+            14.75,
+            10.75
+          ],
+          "texture": "#stone",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            9.25,
+            5.25,
+            14.75,
+            10.75
+          ],
+          "texture": "#stone",
+          "tintindex": 0,
+          "cullface": "down"
         }
       }
     },
     {
       "from": [
-        1,
+        1.25,
         0,
-        1
+        1.25
       ],
       "to": [
-        7,
+        6.75,
         2,
-        7
+        6.75
       ],
       "faces": {
-        "down": {
-          "uv": [
-            1,
-            1,
-            7,
-            7
-          ],
-          "texture": "#base",
-          "cullface": "down"
-        },
-        "up": {
-          "uv": [
-            1,
-            1,
-            7,
-            7
-          ],
-          "texture": "#base"
-        },
         "north": {
           "uv": [
-            1,
+            1.25,
             14,
-            7,
+            6.75,
             16
           ],
-          "texture": "#base"
+          "texture": "#stone",
+          "tintindex": 0
         },
         "south": {
           "uv": [
-            1,
+            1.25,
             14,
-            7,
+            6.75,
             16
           ],
-          "texture": "#base"
-        },
-        "west": {
-          "uv": [
-            1,
-            14,
-            7,
-            16
-          ],
-          "texture": "#base"
+          "texture": "#stone",
+          "tintindex": 0
         },
         "east": {
           "uv": [
-            1,
+            1.25,
             14,
-            7,
+            6.75,
             16
           ],
-          "texture": "#base"
+          "texture": "#stone",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            1.25,
+            14,
+            6.75,
+            16
+          ],
+          "texture": "#stone",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            1.25,
+            1.25,
+            6.75,
+            6.75
+          ],
+          "texture": "#stone",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            1.25,
+            1.25,
+            6.75,
+            6.75
+          ],
+          "texture": "#stone",
+          "tintindex": 0,
+          "cullface": "down"
         }
       }
     },
     {
       "from": [
-        1,
+        1.25,
         0,
-        9
+        9.25
       ],
       "to": [
-        7,
+        6.75,
         2,
-        15
+        14.75
       ],
       "faces": {
-        "down": {
-          "uv": [
-            1,
-            9,
-            7,
-            15
-          ],
-          "texture": "#base",
-          "cullface": "down"
-        },
-        "up": {
-          "uv": [
-            1,
-            9,
-            7,
-            15
-          ],
-          "texture": "#base"
-        },
         "north": {
           "uv": [
-            1,
+            1.25,
             14,
-            7,
+            6.75,
             16
           ],
-          "texture": "#base"
+          "texture": "#stone",
+          "tintindex": 0
         },
         "south": {
           "uv": [
-            1,
+            1.25,
             14,
-            7,
+            6.75,
             16
           ],
-          "texture": "#base"
-        },
-        "west": {
-          "uv": [
-            9,
-            14,
-            15,
-            16
-          ],
-          "texture": "#base"
+          "texture": "#stone",
+          "tintindex": 0
         },
         "east": {
           "uv": [
-            9,
+            1.25,
             14,
-            15,
+            6.75,
             16
           ],
-          "texture": "#base"
+          "texture": "#stone",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            1.25,
+            14,
+            6.75,
+            16
+          ],
+          "texture": "#stone",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            1.25,
+            9.25,
+            6.75,
+            14.75
+          ],
+          "texture": "#stone",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            1.25,
+            9.25,
+            6.75,
+            14.75
+          ],
+          "texture": "#stone",
+          "tintindex": 0,
+          "cullface": "down"
         }
       }
     }
