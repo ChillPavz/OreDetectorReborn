@@ -13,7 +13,7 @@
     "show_toast": false,
     "announce_to_chat": false,
     "hidden": false,
-    "background": "ore_detector_reborn:gui/advancements/backgrounds/trial_chamber"
+    "background": "minecraft:block/polished_tuff"
   },
   "criteria": {
     "installed": {

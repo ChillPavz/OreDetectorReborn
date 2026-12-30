@@ -53,9 +53,7 @@ FILES = [
     (SHARED, 'textures/block/nullified_fluid_still.png.mcmeta'),
     (SHARED, 'textures/block/resonance_chamber.png'),
     (SHARED, 'textures/block/resonance_chamber_base.png'),
-    (SHARED, 'textures/gui/advancements/backgrounds/trial_chamber.png'),
     (SHARED, 'textures/gui/container/grinder.png'),
-    (SHARED, 'textures/gui/container/resonance_chamber.png'),
     (SHARED, 'textures/gui/sprites/container/resonance_chamber/fuel_length.png'),
     (SHARED, 'sounds.json'),
     (SHARED, 'sounds/found.ogg'),
@@ -179,6 +177,11 @@ def game_data():
                         found[os.path.relpath(path, root).replace(os.sep, '/')] = f.read().replace(b'\r\n', b'\n')
     if not found:
         raise SystemExit('the Java repo has no recipes: is it checked out beside this folder?')
+    # The Java edition's background is polished tuff: here the player's own is named instead.
+    root = 'advancement/root.json'
+    found[root] = found[root].replace(b'"ore_detector_reborn:gui/advancements/backgrounds/trial_chamber"', b'"minecraft:block/polished_tuff"')
+    if b'polished_tuff' not in found[root]:
+        raise SystemExit('advancement/root.json has another background now: look at it')
     return found
 
 

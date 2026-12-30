@@ -309,7 +309,7 @@ impl BlockEntityPart for Chamber {
         let width = host.text_width(&title).unwrap_or(0);
         let label = |text, x, y| Some(GuiDraw::Text { text, x, y, color: 0xFF40_4040, shadow: false });
         let mut draws = vec![
-            texture("ore_detector_reborn:textures/gui/container/resonance_chamber.png", [0, 0], [176, 166], [0, 0], [256, 256]),
+            texture("minecraft:textures/gui/container/brewing_stand.png", [0, 0], [176, 166], [0, 0], [256, 256]),
             label(title, x + (176 - width) / 2, y + 6),
             label(Text::translate("container.inventory", Vec::new()), x + 8, y + 72),
         ];
