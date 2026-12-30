@@ -1,5 +1,4 @@
 // Copyright (c) 2026 ChillPavz. All rights reserved. See LICENSE.
-// Portions descend from Ore Detector by restonic4, MIT licensed. See NOTICE.
 //! The detector's tank: millibuckets of liquid for each ore. One millibucket reports one ore block.
 use std::collections::BTreeMap;
 

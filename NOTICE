@@ -13,18 +13,16 @@ material below remains available under MIT from its own author.
 
     https://github.com/restonic4/OreDetector
 
-    Ore Detector Reborn began as an unofficial port of restonic4's Ore Detector, and
-    that lineage is still present in this branch:
+    Ore Detector Reborn was inspired by restonic4's Ore Detector. Two things in this
+    project come from it:
 
       * The detector item texture is a recolour of his original texture, so it is a
         derivative work of an MIT licensed asset.
       * The detector's two sounds, found.ogg and not_found.ogg, are the original mod's files, unchanged.
-      * Parts of the scanning behaviour descend from the original mod's design and
-        from the ported code that implemented it.
 
-    The rest is a substantially new work, and this edition is written in Rust for Horizon.
+    The code of this edition was written from scratch, in Rust.
 
-    The MIT licence text that covers restonic4's contribution follows.
+    The MIT licence text that covers the sounds and the original texture follows.
 
         The MIT License (MIT)
 

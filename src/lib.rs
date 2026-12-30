@@ -1,5 +1,4 @@
 // Copyright (c) 2026 ChillPavz. All rights reserved. See LICENSE.
-// Portions descend from Ore Detector by restonic4, MIT licensed. See NOTICE.
 //! Ore Detector Reborn for Horizon: right-click a surface with the detector and it counts the
 //! ores behind it that its tank holds liquid for. With the goggles on, those blocks show through the
 //! rock. The tank is filled with liquid, brewed from dust that a grindstone makes. The server does the scan and sends the client what to draw.

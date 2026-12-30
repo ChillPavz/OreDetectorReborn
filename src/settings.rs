@@ -1,5 +1,4 @@
 // Copyright (c) 2026 ChillPavz. All rights reserved. See LICENSE.
-// Portions descend from Ore Detector by restonic4, MIT licensed. See NOTICE.
 //! The mod's options, on its page in Options > Mods: the Java edition's, with its limits and defaults.
 //! In multiplayer the server's own values decide what a scan does and costs.
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};

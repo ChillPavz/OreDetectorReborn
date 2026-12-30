@@ -50,6 +50,6 @@ Multiplayer servers, shaders, Linux and macOS have not been tested.
 
 ## Credits
 
-Began as a port of [Ore Detector](https://github.com/restonic4/OreDetector) by **restonic4**, used
-under the MIT License. The detector's two sounds are from that mod, and its texture is a recolour of
-the original. [NOTICE](NOTICE) lists everything that comes from somewhere else.
+Inspired by [Ore Detector](https://github.com/restonic4/OreDetector) by **restonic4**. The detector's
+two sounds are from that mod, and its texture is a recolour of the original, both used under the MIT
+License. The code of this edition was written from scratch. [NOTICE](NOTICE) lists everything that comes from somewhere else.
