@@ -1,4 +1,4 @@
-// Copyright (c) 2026 chillpavz. All rights reserved. See LICENSE.
+// Copyright (c) 2026 ChillPavz. All rights reserved. See LICENSE.
 // Portions descend from Ore Detector by restonic4, MIT licensed. See NOTICE.
 //! The Resonance Chamber: a brewing stand in shape and layout that burns Breeze Powder to turn dust
 //! into Attunement Liquid. Its contents and progress are saved with the block.

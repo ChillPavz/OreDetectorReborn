@@ -1,4 +1,4 @@
-// Copyright (c) 2026 chillpavz. All rights reserved. See LICENSE.
+// Copyright (c) 2026 ChillPavz. All rights reserved. See LICENSE.
 // Portions descend from Ore Detector by restonic4, MIT licensed. See NOTICE.
 //! The ores the mod knows: the blocks that count as each, what grinds into its dust, and its colour.
 //! Other mods' blocks count through the tags `ore_detector_reborn:ores/<ore>`, which a data pack may add to.

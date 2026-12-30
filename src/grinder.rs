@@ -1,4 +1,4 @@
-// Copyright (c) 2026 chillpavz. All rights reserved. See LICENSE.
+// Copyright (c) 2026 ChillPavz. All rights reserved. See LICENSE.
 // Portions descend from Ore Detector by restonic4, MIT licensed. See NOTICE.
 //! Grinding a material into dust, at a grindstone: a menu of the mod's own, opened by sneaking.
 //! The vanilla grindstone keeps its plain right click.
