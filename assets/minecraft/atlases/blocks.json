@@ -1,0 +1,24 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:block/brewing_stand"
+      ],
+      "palette_key": "ore_detector_reborn:recolour/block_brewing_stand/from",
+      "permutations": {
+        "ore_detector_reborn_resonance_chamber": "ore_detector_reborn:recolour/block_brewing_stand/resonance_chamber"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:block/brewing_stand_base"
+      ],
+      "palette_key": "ore_detector_reborn:recolour/block_brewing_stand_base/from",
+      "permutations": {
+        "ore_detector_reborn_resonance_chamber_base": "ore_detector_reborn:recolour/block_brewing_stand_base/resonance_chamber_base"
+      }
+    }
+  ]
+}

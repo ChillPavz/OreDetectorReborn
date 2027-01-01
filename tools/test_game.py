@@ -269,7 +269,18 @@ if 'liquid' in PARTS:
     check('strained goggles turn the message red', (strained, rested), ({'red'}, {'gold'}))
 
 if 'textures' in PARTS:
-    # The hotbar's first slot, against the fallback a stack without an ore shows.
+    # The hotbar's first slot, against the fallback a stack without an ore shows. The sky shines through the slot, and it
+    # still gets brighter for a while after the world opens: wait until it stands still.
+    run('time set noon', 'gamerule advance_time false', 'clear @s')
+    before = None
+    for _ in range(40):
+        ctl('wait', 20)
+        now = pixels_of((373, 655, 427, 712))
+        if now == before:
+            break
+        before = now
+    else:
+        check('textures: the light stands still', False, True)
     seen = {}
     for ore in ('', 'coal', 'iron', 'gold', 'netherite'):
         for item in ('crushed_ore', 'attunement_liquid'):
@@ -284,7 +295,7 @@ if 'textures' in PARTS:
     # The item files fall back to iron.
     check('textures: no ore', [seen[i, ''] == seen[i, 'iron'] for i in ('crushed_ore', 'attunement_liquid')], [True, True])
     ctl('select', 1)
-    run('clear @s')
+    run('clear @s', 'gamerule advance_time true')
 
 if 'visor' in PARTS:
     # On a head, from every side: what of the picture changes when a mannequin puts them on, and in which colours.

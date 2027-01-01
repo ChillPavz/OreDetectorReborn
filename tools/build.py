@@ -51,6 +51,7 @@ FILES = [
     (ERA, 'items/breeze_shard.json'),
     (ERA, 'items/nullified_bucket.json'),
     (ERA, 'items/resonance_chamber.json'),
+    (SHARED, 'blockstates/resonance_chamber.json'),
     (SHARED, 'sounds.json'),
     (SHARED, 'sounds/found.ogg'),
     (SHARED, 'sounds/not_found.ogg'),
@@ -65,6 +66,8 @@ RECOLOURED = {
     'item/breeze_shard': 'item/prismarine_shard',
     'item/nullified_bucket': 'item/water_bucket',
     'item/resonance_chamber': 'item/brewing_stand',
+    'block/resonance_chamber': 'block/brewing_stand',
+    'block/resonance_chamber_base': 'block/brewing_stand_base',
 }
 # The dust and the bottle of each ore, those of other mods' ores included: the item files name them.
 RECOLOURED.update((('item/' + name[:-len('.png')], 'item/redstone' if name.endswith('_dust.png') else 'item/potion_overlay')
@@ -284,7 +287,7 @@ def suffix(name):
 def recoloured():
     """The colour tables, and the atlas files that name them."""
     tables = {name: colours(name, base) for name, base in RECOLOURED.items()}
-    sources = []
+    sources = {'items': [], 'blocks': []}
     for base in sorted(set(RECOLOURED.values())):
         names = [name for name, of in RECOLOURED.items() if of == base]
         # Colours that never change are left out: the game keeps what no table names.
@@ -299,13 +302,14 @@ def recoloured():
         write('textures/palettes/%s/from.png' % folder, row(key))
         for name in names:
             write('textures/palettes/%s/%s.png' % (folder, name.split('/')[1]), row([tables[name][old] for old in key]))
-        sources.append({
+        sources[base.split('/')[0] + 's'].append({
             'type': 'minecraft:paletted_permutations',
             'textures': ['minecraft:' + base],
             'palette_key': 'ore_detector_reborn:%s/from' % folder,
             'permutations': {suffix(name): 'ore_detector_reborn:%s/%s' % (folder, name.split('/')[1]) for name in names},
         })
-    write('atlases/items.json', as_json({'sources': sources}), os.path.join(MOD, 'assets', 'minecraft'))
+    for atlas, entries in sources.items():
+        write('atlases/%s.json' % atlas, as_json({'sources': entries}), os.path.join(MOD, 'assets', 'minecraft'))
 
 
 def as_json(value):
@@ -334,64 +338,13 @@ def models():
     write('blockstates/nullified_cauldron.json', as_json({'multipart': parts}))
 
 
-# The Resonance Chamber in the world. Its arms, struts and bottles are the game's own models, by name; the stones
-# below are the game's picture, tinted by src/tints.rs. Ours are the rod and the glass, which are drawn here.
-COLOURS = {'c': '3c3c3c', 'd': '4d4d4d', 'e': '2f527f', 'g': '3e5e87', 'i': '576c9d', 'j': '6c76ab', 'k': '7a82c4', 'l': '958dd3',
-           'm': 'b5a5ca', 'n': 'bfafc9'}
-ROD = 'nm cc dc nm mn nl lm ml lk kl kj jk ij ji'
-# Laid over a bottle, and over the hook of an arm without one.
-GLASS = '...e. ...g. ..... .m.i. .nkj. ..k.. .l.k. .lk.. .gjg.'
-HOOK = 'e. g. i. i.'
-
-
-def drawn(name, art):
-    rows = art.split()
-    image = Image.new('RGBA', (16, 16))
-    for y, row in enumerate(rows):
-        for x, c in enumerate(row):
-            if c != '.':
-                image.putpixel((x, y), (*bytes.fromhex(COLOURS[c]), 255))
-    write('textures/block/%s.png' % name, png(image))
-    return 'ore_detector_reborn:block/' + name
-
-
 def chamber():
-    rod, glass, hook = drawn('chamber_rod', ROD), drawn('chamber_glass', GLASS), drawn('chamber_hook', HOOK)
-    stone = 'minecraft:block/brewing_stand_base'
-    sides = ('north', 'south', 'east', 'west')
-    end = {'uv': [0, 3, 2, 5], 'texture': '#rod'}
-    boxes = [{'from': [7, 0, 7], 'to': [9, 14, 9],
-              'faces': {**{side: {'uv': [0, 0, 2, 14], 'texture': '#rod'} for side in sides}, 'up': end, 'down': end}}]
-    for x, z in ((9.25, 5.25), (1.25, 1.25), (1.25, 9.25)):
-        flat = {'uv': [x, z, x + 5.5, z + 5.5], 'texture': '#stone', 'tintindex': 0}
-        edge = {'uv': [x, 14, x + 5.5, 16], 'texture': '#stone', 'tintindex': 0}
-        boxes.append({'from': [x, 0, z], 'to': [x + 5.5, 2, z + 5.5],
-                      'faces': {**{side: edge for side in sides}, 'up': flat, 'down': {**flat, 'cullface': 'down'}}})
-    write('models/block/resonance_chamber.json', as_json({
-        'render_type': 'minecraft:cutout', 'textures': {'particle': rod, 'rod': rod, 'stone': stone}, 'elements': boxes}))
-    parts = [{'apply': {'model': 'ore_detector_reborn:block/resonance_chamber'}}]
-    # A hair in front of the game's arm on both sides. The first arm looks east, the others are turned as the game turns them.
-    near, far = 7.99, 8.01
-    turned = [None, {'origin': [8, 8, 8], 'axis': 'y', 'angle': -45}, {'origin': [8, 8, 8], 'axis': 'y', 'angle': 45}]
-    for arm, turn in enumerate(turned):
-        for full, texture, size, places in (('true', glass, (5, 9), (11, -0.41)), ('false', hook, (2, 4), (12, 1.59))):
-            x, (w, h) = places[turn is not None], size
-            there, back = [0, 0, w, h], [w, 0, 0, h]
-            mirrored = (full == 'true') == (turn is not None)
-            box = {'from': [x, 12 - h, near], 'to': [x + w, 12, far],
-                   'faces': {'north': {'uv': back if mirrored else there, 'texture': '#glass'},
-                             'south': {'uv': there if mirrored else back, 'texture': '#glass'}}}
-            if full == 'false':
-                box['faces']['north']['uv'], box['faces']['south']['uv'] = (back, there) if turn is None else (there, back)
-            if turn:
-                box['rotation'] = turn
-            name = 'block/resonance_chamber_%s%d' % ('glass' if full == 'true' else 'hook', arm)
-            write('models/%s.json' % name, as_json({
-                'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': {'particle': rod, 'glass': texture}, 'elements': [box]}))
-            when = {'has_bottle_%d' % arm: full}
-            parts.append({'when': when, 'apply': {'model': 'minecraft:block/brewing_stand_%s%d' % ('bottle' if full == 'true' else 'empty', arm)}})
-            parts.append({'when': when, 'apply': {'model': 'ore_detector_reborn:' + name}})
-    write('blockstates/resonance_chamber.json', as_json({'multipart': parts}))
+    """The Resonance Chamber in the world: the game's brewing stand, model by model, with the recoloured pictures."""
+    stand, base = sprite('block/resonance_chamber'), sprite('block/resonance_chamber_base')
+    for part in [''] + ['_%s%d' % (kind, arm) for kind in ('bottle', 'empty') for arm in range(3)]:
+        textures = {'particle': stand, 'stand': stand, **({} if part else {'base': base})}
+        write('models/block/resonance_chamber%s.json' % part, as_json({
+            'parent': 'minecraft:block/brewing_stand' + part, 'render_type': 'minecraft:cutout', 'textures': textures}))
 
 
 def grinder():

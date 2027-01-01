@@ -53,11 +53,10 @@ material below remains available under MIT from its own author.
     This edition contains none of the game's textures or models, recoloured ones included.
 
       * The ore dusts, the breeze items, the liquids' bottles, the Nullified Bucket and the
-        Resonance Chamber's item are the player's own textures in other colours: the mod
+        Resonance Chamber, item and block, are the player's own textures in other colours: the mod
         brings a table of colours, and the game applies it when it loads.
-      * The arms of the Resonance Chamber and the cauldron of the Resonance Cauldron are the
-        game's own models, by name. The stones of the chamber and the liquid in the cauldron
-        are the player's own textures, tinted by the mod.
+      * The models of the Resonance Chamber and the cauldron of the Resonance Cauldron are the
+        game's own, by name. The liquid in the cauldron is the player's own texture, tinted by
+        the mod.
       * The screens show the game's own pictures, by name.
-      * The chamber's rod, the glass of its bottles, the fuel bar and the grinder's slots were
-        drawn for this mod.
+      * The fuel bar and the grinder's slots were drawn for this mod.

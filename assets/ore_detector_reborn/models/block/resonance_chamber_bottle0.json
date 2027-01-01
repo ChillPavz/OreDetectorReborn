@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/brewing_stand_bottle0",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "minecraft:block/brewing_stand_ore_detector_reborn_resonance_chamber",
+    "stand": "minecraft:block/brewing_stand_ore_detector_reborn_resonance_chamber"
+  }
+}

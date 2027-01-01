@@ -6,7 +6,7 @@ is on the `main` branch.
 
 | | |
 |---|---|
-| Horizon | Made for the 29 December 2026 nightly (`fbf1ec3`), which plays Minecraft 26.4.1 |
+| Horizon | Made for the 1 January 2027 nightly (`0632bb9`), which plays Minecraft 26.4.1 |
 | Environment | Client and server |
 | Dependencies | None |
 | Licence | All Rights Reserved, with a written permission for Horizon, see [GRANT.md](GRANT.md) and [NOTICE](NOTICE) |
